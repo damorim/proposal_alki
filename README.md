@@ -12,7 +12,10 @@ itself is fixed and language-agnostic.
 
 ```
 paper/   LaTeX source of the paper and the built PDF
-code/    the generator: engine, attribute theories, grammars, harnesses, and result data
+code/    Alki's code, its experiments, and the experimental data, kept separate:
+  src/          the generator system (engine, attribute theories, generators, grammars)
+  experiments/  scripts that run the experiments (harnesses, baselines, validation, plots)
+  results/      experimental data the scripts produce and the paper reports
 ```
 
 ### paper/
@@ -28,16 +31,21 @@ cd paper && make
 
 ### code/
 
+**`code/src/`** (Alki's code):
 - `grammar_bottomup.py` — the fixed, language-agnostic engine (bottom-up saturation, typed component
-  store, emission), parameterized by a `LangSpec`.
-- `realc_rich.py`, `realc_spec.py`, `realc_int_spec.py` — real-C attribute theories instantiated on
-  the shared engine (integer core through arrays, structs, unsigned, vectors, control flow, and
+  store, emission), parameterized by a `LangSpec`; `stores.py` — the store backends.
+- `realc_rich.py`, `realc_spec.py`, `realc_int_spec.py` — real-C attribute theories on the shared
+  engine (integer core through arrays, structs, unsigned, vectors, control flow, and
   optimization-triggering patterns), UB-free by construction.
-- `alki_generator.py` — the performance-tuned real-C generator used for the compiler-coverage study.
-- `realc_validate.py` — the two-compiler (gcc + clang) acceptance and UBSan/ASan validity harness.
-- `scriptsizec.py`, `rq1_run.py`, `rq3_baseline.py`, `td_vs_bu_range.py`, and the other scripts —
-  the per-experiment generators and harnesses.
-- `grammars/` — grammar definitions: `.bnf` inputs and their converted `.grammar.json` forms.
-- `results/` — small result data backing the paper's numbers (RQ2 head-to-head, RQ3 coverage and
-  held-out, RQ4 ablation).
-- `README.md`, `GENERATORS.md`, `REPORT.md` — notes on the code and experiments.
+- `alki_generator.py` — the performance-tuned real-C generator used for the compiler-coverage study;
+  `scriptsizec.py` — the scriptsize-C generator and its validity oracles.
+- `fan2grammar.py`, `tar_emit.py`, `grammars/` — the grammar toolchain and definitions.
+
+**`code/experiments/`** (scripts that run the experiments): the per-RQ harnesses, baselines,
+`realc_validate.py` (two-compiler + sanitizer validity), measurement, plotting, and exploratory
+drivers. Run with `src/` on the path: `PYTHONPATH=src python experiments/<script>.py`.
+
+**`code/results/`** — the experimental data backing the paper's numbers (RQ1 head-to-head, RQ2
+coverage and held-out, RQ3 ablation).
+
+Each `code/` subdirectory has its own `README.md`.
