@@ -328,10 +328,11 @@ take the union of branch intervals. The generic engine and Fandango still pass b
 UBSan/ASan on 300 programs per arm and seed.
 
 The tuned generator and YARPGen use different grammars and distributions, as any cross-generator comparison must.
-The absolute counts are specific to the target compiler the tuned generator was developed against, but its lead
-over the baselines is preserved on a held-out gcc~\coHeldoutVer{} (\S\ref{sec:eval:threats}), so the ranking is
-not an artifact of that single target; three seeds do not establish equivalence, and coverage reach is not itself
-a bug-finding result. All coverage data, including location sets and source hashes, is retained with the artifact.
+The absolute counts are specific to gcc~11.4, which the tuned generator was refined against using coverage
+feedback, but its lead over YARPGen is preserved on a held-out gcc~\coHeldoutVer{} it was never tuned on
+(\S\ref{sec:eval:threats}), so the ranking is not an artifact of that single target; three seeds do not establish
+equivalence, and coverage reach is not itself a bug-finding result. All coverage data, including location sets and
+source hashes, is retained with the artifact.
 
 \begin{bugfinding}
 \subsection{RQ4: Constructive Reach of Crash-Triggering Structure}
@@ -588,12 +589,13 @@ the generation discipline.
 \end{bugfinding}
 
 \paragraph{External.} RQ1 uses the five Fandango subjects, so results may not generalize to other
-formats. RQ2's absolute coverage is measured on one compiler (gcc~11.4), the target the tuned C generator was
-developed and debugged against (it generates C and was not tuned to maximize coverage on this compiler), so the
-absolute location counts are specific to that target; a held-out gcc~$\coHeldoutVer{}$ shows the \emph{relative}
-standing against the baselines---Alki's tuned generator ahead of YARPGen and Fandango---is preserved on that
-version, though we have not tested other architectures. Basename-based coverage keys can merge different source
-files, and historical shared-engine coverage logs do not fully pin the generator revision or establish a matched comparison.
+formats. RQ2's absolute coverage is measured on one compiler (gcc~11.4), which the tuned C generator was refined
+against using coverage feedback during development, so the absolute location counts are specific to that target.
+We guard against overfitting with a held-out gcc~$\coHeldoutVer{}$ the generator was never tuned on: the
+\emph{relative} standing against the generative baseline YARPGen---Alki's tuned generator ahead of it---is
+preserved on that version, though we have not tested other architectures.
+Basename-based coverage keys can merge different source files, and historical shared-engine coverage logs do not
+fully pin the generator revision or establish a matched comparison.
 Fixed-count coverage is not equal-time bug-finding; compiler acceptance does not establish defined
 execution, and no comparative bug-finding campaign is reported.
 
