@@ -44,16 +44,17 @@ hard to summarize may require procedural construction or may not suit the approa
 We instantiate the shared engine for five input formats and for a C subset with integers, arrays,
 structs, and GCC vectors. The C theory tracks types and value ranges, while its completion policy
 supplies declarations, initialization, and a program template. The rules target type correctness and
-the modeled sources of undefined behavior; compiler and sanitizer checks corroborate the implementation
-but do not prove full C correctness (\S\ref{sec:eval:realc}). We also evaluate a separate,
+the modeled sources of undefined behavior, corroborated by compiler and sanitizer checks
+(\S\ref{sec:eval:realc}; scope of the construction claim in \S\ref{sec:approach:attr}). We also evaluate a separate,
 performance-tuned C generator that applies the same discipline. Its results characterize that
 implementation, not the shared engine alone (\S\ref{sec:approach:effort}).
 
 \paragraph{Evaluation.} We compare \tool with ISLa and Fandango across five formats and with
-Fandango and YARPGen on compiler coverage. On scriptsize-C, \tool produces valid inputs at
-approximately $1{,}150\times$ Fandango's \emph{estimated} valid-input rate under the reported harnesses, with $100\%$ validity
-versus $94.6\%$; validity is $98$--$100\%$ on the other four formats and $k$-path diversity is higher on four
-of the five (\S\ref{sec:eval:rq1}). A $30{,}000$-program sample from the tuned C generator is accepted
+Fandango and YARPGen on compiler coverage. On scriptsize-C, \tool produces valid inputs at $100\%$ validity
+versus Fandango's $94.6\%$, and under a same-host, size-matched protocol sustains \cgenTputRatio{} Fandango's
+valid-output rate (a shorter whole-harness comparison gives $\approx$$1{,}150\times$ but mixes timing bases;
+\S\ref{sec:eval:rq1}). Validity is $98$--$100\%$ on the other four formats, with higher $k$-path diversity on
+four of the five. A $30{,}000$-program sample from the tuned C generator is accepted
 by both \texttt{gcc} and \texttt{clang}; the runtime sample is sanitizer-clean (Wilson CI
 $[99.7,100]$; \S\ref{sec:eval:char}).
 

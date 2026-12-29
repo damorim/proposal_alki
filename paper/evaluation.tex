@@ -175,7 +175,7 @@ runs. We generate \rcN{} programs, apply the two-compiler acceptance oracle of \
 
 \paragraph{Results: validity.} Every program is accepted by both compilers (\rcValid{} two-compiler
 validity, Wilson CI \rcValidCI{}) and no sanitizer counterexample appears in the \rcSanN{} runtime checks
-(\rcSan{} sanitizer-clean, CI \rcSanCI{}). A fresh run of the checked-in shared engine on gcc~11.4 and clang~15 accepted all $300$ programs; all $100$ runnable programs in its sanitizer prefix passed Clang UBSan and ASan. These checks corroborate the implementation on the sampled programs; they do not prove absence of unmodeled undefined behavior.
+(\rcSan{} sanitizer-clean, CI \rcSanCI{}). A fresh run of the checked-in shared engine on gcc~11.4 and clang~15 accepted all $300$ programs; all $100$ runnable programs in its sanitizer prefix passed Clang UBSan and ASan.
 
 \paragraph{Results: coverage.} We compare the shared engine with Fandango, YARPGen, and the tuned C generator in RQ2. Earlier shared-engine coverage logs do not pin all revisions and used basename-based source keys; RQ2 instead uses fresh runs and full source paths.
 
@@ -269,6 +269,12 @@ the $\approx$$1{,}150\times$ of the $20$\,s comparison for two namable reasons: 
 Fandango's rate decline, and here the mean sizes are closer. The sweep reports sensitivity to output length: across mean sizes from \cgenSweepLoSize{} to \cgenSweepHiSize{} characters
 \tool holds \cgenAlkiValidRate{} validity at \cgenSweepHiTput{}--\cgenSweepLoTput{} valid programs per second.
 
+\begin{rqbox}
+\textbf{RQ1.} \tool\ is valid-by-construction across five formats ($100\%$ on scriptsize-C, $98$--$100\%$
+elsewhere) and far faster at producing valid inputs than ISLa and Fandango---under a same-host, size-matched
+protocol, \cgenTputRatio{} Fandango's valid-output rate---with higher $k$-path diversity on four of the five.
+\end{rqbox}
+
 \subsection{RQ2: Compiler Coverage Reach}
 \label{sec:eval:gen}
 \label{sec:eval:gen:cov}
@@ -345,6 +351,13 @@ feedback, but its lead over YARPGen is preserved on a held-out gcc~\coHeldoutVer
 (\S\ref{sec:eval:threats}), so the ranking is not an artifact of that single target; three seeds do not establish
 equivalence, and coverage reach is not itself a bug-finding result. All coverage data, including per-stage counts
 and the covered-location sets, is retained with the artifact.
+
+\begin{rqbox}
+\textbf{RQ2.} In the optimizer-relevant stages, Alki's tuned C generator covers more than YARPGen ($1.06\times$)
+and Fandango; on the same grammar and template the generic engine ties a syntax-only baseline ($0.99\times$), so
+the attribute checks are not the binding constraint there---the lead is grammar- and distribution-driven, and
+holds on a held-out gcc.
+\end{rqbox}
 
 \begin{bugfinding}
 \subsection{RQ4: Constructive Reach of Crash-Triggering Structure}
@@ -522,7 +535,36 @@ construct scope, did not convert reach into discovery.
 \subsection{RQ3: Ablation}
 \label{sec:eval:abl}
 
-We ablate \tool's mechanisms, each on the signal it targets.
+We ablate \tool's mechanisms, each on the signal it targets (Table~\ref{tab:ablation}).
+
+\begin{table}[t]
+\centering\small
+\caption{RQ3 ablations: each mechanism measured on the signal it targets. \emph{Inherited} scope is held by
+environment-tracking regardless of direction; the \emph{synthesized} overflow constraint is where bottom-up
+discharge-by-construction matters (no-search top-down collapses with expression depth, and the search-free
+top-down alternative must hand-author range-restricted productions); fragment \emph{reuse} is the bottom-up
+discipline's distinctive throughput contribution.}
+\label{tab:ablation}
+\begin{tabular}{llr}
+\toprule
+configuration & metric & result \\
+\midrule
+\multicolumn{3}{l}{\emph{Inherited constraint (scope): raw validity vs.\ length (2$\times$2, \abValidSeeds{} seeds)}}\\
+environment-tracking (bottom-up or top-down) & validity & \abTdScoped{} \\
+no environment-tracking (either direction)   & validity ($>$60 ch) & $\sim$0\% (\abTdReal{} at 40--59 ch) \\
+\midrule
+\multicolumn{3}{l}{\emph{Synthesized constraint (signed overflow): UB-free rate, depths 1--\abRangeDepth{}}}\\
+bottom-up synthesis                & UB-free & \abRangeBU{} \\
+top-down, symbol table, no search  & UB-free (d4 / d\abRangeDepth{}) & \abRangeTdMid{} / \abRangeTdLo{} \\
+top-down + per-node regeneration   & UB-free & \abRangeBU{} ({\footnotesize $\abRangeAttLo{}$--$\abRangeAttHi{}$ att./prog}) \\
+constructive range-aware top-down  & UB-free & \abRangeCtorBU{} (search-free) \\
+\midrule
+\multicolumn{3}{l}{\emph{Fragment reuse: throughput (valid programs/s)}}\\
+reuse on  & prog/s & $\abReuseOn{}$ \\
+reuse off & prog/s & $\abReuseOff{}$ ($\abReuseRatio{}$) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \paragraph{What the ablation isolates.} We vary two axes: generation \emph{direction} (bottom-up vs
 top-down) and whether the generator \emph{tracks the environment} scope imposes (on/off). We measure raw
@@ -573,6 +615,12 @@ since a finite pool shifts fragment-repetition statistics). This isolates one co
 throughput, not the full RQ1 margin, which also reflects the baselines' per-input solving or search.
 
 In a separate representation experiment, extension with structural sharing reduced the resident pool from $178$ to $8$ MB at $10^6$ inputs; the measured scriptsize-C generator uses materialized strings. Interleaving declarations and statements increased $k$-path coverage from $25.4\%$ to $34.8\%$ in the measured setup.
+
+\begin{rqbox}
+\textbf{RQ3.} For the \emph{inherited} scope constraint, environment-tracking---not direction---holds validity;
+for the \emph{synthesized} overflow constraint, bottom-up synthesis is \abRangeBU{} UB-free by construction while
+no-search top-down collapses with depth; and fragment reuse gives a \abReuseRatio{} throughput gain.
+\end{rqbox}
 
 \subsection{Threats to Validity}
 \label{sec:eval:threats}
