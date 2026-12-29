@@ -43,7 +43,8 @@ cd paper && make
 
 **`code/experiments/`** (scripts that run the experiments): the per-RQ harnesses, baselines,
 `realc_validate.py` (two-compiler + sanitizer validity), measurement, plotting, and exploratory
-drivers. Run with `src/` on the path: `PYTHONPATH=src python experiments/<script>.py`.
+drivers. Each script locates `src/` automatically, so run it directly:
+`python experiments/<script>.py`.
 
 **`code/results/`** — the experimental data backing the paper's numbers (RQ1 head-to-head, RQ2
 coverage and held-out, RQ3 ablation).

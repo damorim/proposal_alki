@@ -25,6 +25,11 @@ Three questions, measured on the SAME scriptsize-C grammar:
 Prints one JSON object. clang is used only to spot-check that the oracle's
 "valid" agrees with a real compiler on a subsample.
 """
+import os as _os, sys as _sys  # bootstrap: make Alki's src/ importable when run from anywhere
+_d = _os.path.dirname(_os.path.abspath(__file__))
+while _d != _os.path.dirname(_d) and not _os.path.isfile(_os.path.join(_d, 'src', 'grammar_bottomup.py')):
+    _d = _os.path.dirname(_d)
+_sys.path.insert(0, _os.path.join(_d, 'src'))
 import argparse, json, os, sys, time, random, string
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

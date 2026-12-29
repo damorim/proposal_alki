@@ -13,6 +13,11 @@ Gate: (A) engine-composed safe programs are ASan+UBSan-clean and deterministic o
 every compiler; (B) each unsafe variant is BOTH rejected by synth AND flagged UB by
 the sanitizers. Usage: python3 stateful_poc.py <workdir> [N_safe]
 """
+import os as _os, sys as _sys  # bootstrap: make Alki's src/ importable when run from anywhere
+_d = _os.path.dirname(_os.path.abspath(__file__))
+while _d != _os.path.dirname(_d) and not _os.path.isfile(_os.path.join(_d, 'src', 'grammar_bottomup.py')):
+    _d = _os.path.dirname(_d)
+_sys.path.insert(0, _os.path.join(_d, 'src'))
 import os, sys, random, subprocess, shutil
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

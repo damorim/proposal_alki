@@ -24,6 +24,11 @@ program is really UB (cross-checked by ASan/UBSan).
 
 Scope: x86-64 LP64, two's complement; array size N below.
 """
+import os as _os, sys as _sys  # bootstrap: make Alki's src/ importable when run from anywhere
+_d = _os.path.dirname(_os.path.abspath(__file__))
+while _d != _os.path.dirname(_d) and not _os.path.isfile(_os.path.join(_d, 'src', 'grammar_bottomup.py')):
+    _d = _os.path.dirname(_d)
+_sys.path.insert(0, _os.path.join(_d, 'src'))
 from realc_int_spec import _op_of, _combine, CAP, REDMOD
 
 N = 8                                          # fixed array A[N]

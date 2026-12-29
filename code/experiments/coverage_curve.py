@@ -12,6 +12,11 @@ Generators: bottom-up (ours), Fandango (defaults), naive top-down; ISLa as a
 single published point (24,700 inputs -> 55.7%, from the recorded transcript).
 Writes coverage_curve.json + coverage_curve.png.
 """
+import os as _os, sys as _sys  # bootstrap: make Alki's src/ importable when run from anywhere
+_d = _os.path.dirname(_os.path.abspath(__file__))
+while _d != _os.path.dirname(_d) and not _os.path.isfile(_os.path.join(_d, 'src', 'grammar_bottomup.py')):
+    _d = _os.path.dirname(_d)
+_sys.path.insert(0, _os.path.join(_d, 'src'))
 import json, os, re, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))

@@ -9,6 +9,11 @@ Both coverage fixes, measured on the SAME grammar:
 Reports coverage of: undirected (old emit_programs), unbiased (emit_interleaved),
 and coverage-directed; vs. Fandango 34% and ISLa 56%.  Writes coverage_directed.json.
 """
+import os as _os, sys as _sys  # bootstrap: make Alki's src/ importable when run from anywhere
+_d = _os.path.dirname(_os.path.abspath(__file__))
+while _d != _os.path.dirname(_d) and not _os.path.isfile(_os.path.join(_d, 'src', 'grammar_bottomup.py')):
+    _d = _os.path.dirname(_d)
+_sys.path.insert(0, _os.path.join(_d, 'src'))
 import json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import grammar_bottomup as gb, metrics

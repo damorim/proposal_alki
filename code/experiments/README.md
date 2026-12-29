@@ -6,11 +6,12 @@ measurement, comparison, plotting, and exploratory drivers are.
 
 ## Running them
 
-The scripts import the engine and generators by bare module name (`import grammar_bottomup`,
-`from scriptsizec import ...`, etc.), so put `src/` on the path, e.g. from the `code/` directory:
+Each script locates Alki's `src/` automatically (a short bootstrap walks up to the directory
+containing `src/grammar_bottomup.py` and adds it to the path), so you can run one directly from
+anywhere, with no `PYTHONPATH` to set:
 
 ```
-PYTHONPATH=src python experiments/rq1_run.py
+python experiments/rq1_run.py
 ```
 
 Many scripts were run on lab servers and still contain environment-specific paths (instrumented

@@ -18,6 +18,11 @@ VALIDITY ORACLE (sound + documented; see pilot/rq2_matched/VALIDITY_METHODOLOGY.
 Throughput: inputs generated per second over the matched window, INCLUDING Alki's one-time store build
 (saturation) inside the clock. All temp in /dev/shm; nothing in /tmp.
   usage: rq2_matched.py <T_seconds> <R_trials> <sample>"""
+import os as _os, sys as _sys  # bootstrap: make Alki's src/ importable when run from anywhere
+_d = _os.path.dirname(_os.path.abspath(__file__))
+while _d != _os.path.dirname(_d) and not _os.path.isfile(_os.path.join(_d, 'src', 'grammar_bottomup.py')):
+    _d = _os.path.dirname(_d)
+_sys.path.insert(0, _os.path.join(_d, 'src'))
 import sys, os, time, random, subprocess, statistics, math, json
 sys.path.insert(0, os.path.expanduser("~/freshgen"))
 

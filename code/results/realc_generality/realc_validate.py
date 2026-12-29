@@ -2,6 +2,11 @@
 """Validate RealCSpec output on the shared engine: syntax (gcc & clang), runtime
 UB-freedom (UBSan+ASan), and feature incidence. Sound validity oracle in the RQ2
 style. usage: realc_validate.py <N> [gcc] [clang]"""
+import os as _os, sys as _sys  # bootstrap: make Alki's src/ importable when run from anywhere
+_d = _os.path.dirname(_os.path.abspath(__file__))
+while _d != _os.path.dirname(_d) and not _os.path.isfile(_os.path.join(_d, 'src', 'grammar_bottomup.py')):
+    _d = _os.path.dirname(_d)
+_sys.path.insert(0, _os.path.join(_d, 'src'))
 import os, sys, subprocess, random, statistics, math, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from grammar_bottomup import load_grammar, saturate

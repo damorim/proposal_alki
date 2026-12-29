@@ -15,6 +15,11 @@ usage: cov_select.py <tool> <N_compile> <POOL> <workers>
   tool = alki | alki_engine | yarpgen | metamut | isla
 Output: ~/freshgen/rq3_srcaware/<tool>.select.json . Scratch in /dev/shm.
 """
+import os as _os, sys as _sys  # bootstrap: make Alki's src/ importable when run from anywhere
+_d = _os.path.dirname(_os.path.abspath(__file__))
+while _d != _os.path.dirname(_d) and not _os.path.isfile(_os.path.join(_d, 'src', 'grammar_bottomup.py')):
+    _d = _os.path.dirname(_d)
+_sys.path.insert(0, _os.path.join(_d, 'src'))
 import os, sys, re, glob, time, random, subprocess, json
 from multiprocessing import Pool
 

@@ -13,6 +13,11 @@ usage: cov_srcaware.py <tool> <N> <workers>
 Output: ~/freshgen/rq3_srcaware/<tool>.set  (one "path:line" per line) + <tool>.json summary.
 All scratch in /dev/shm; nothing in /tmp.
 """
+import os as _os, sys as _sys  # bootstrap: make Alki's src/ importable when run from anywhere
+_d = _os.path.dirname(_os.path.abspath(__file__))
+while _d != _os.path.dirname(_d) and not _os.path.isfile(_os.path.join(_d, 'src', 'grammar_bottomup.py')):
+    _d = _os.path.dirname(_d)
+_sys.path.insert(0, _os.path.join(_d, 'src'))
 import os, sys, re, glob, random, subprocess, json, hashlib
 from multiprocessing import Pool
 

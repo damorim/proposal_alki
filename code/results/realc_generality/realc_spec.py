@@ -27,6 +27,11 @@ UB-freedom is enforced in the attribute theory, not trusted to the grammar:
 SCOPE (matches the soundness audit): x86-64 LP64, two's complement; int 32-bit.
 `30000*30000 < INT_MAX` is an x86-64 fact used explicitly.
 """
+import os as _os, sys as _sys  # bootstrap: make Alki's src/ importable when run from anywhere
+_d = _os.path.dirname(_os.path.abspath(__file__))
+while _d != _os.path.dirname(_d) and not _os.path.isfile(_os.path.join(_d, 'src', 'grammar_bottomup.py')):
+    _d = _os.path.dirname(_d)
+_sys.path.insert(0, _os.path.join(_d, 'src'))
 import random
 from grammar_bottomup import LangSpec
 

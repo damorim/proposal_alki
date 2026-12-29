@@ -17,6 +17,11 @@ UB-freedom of the v3 additions (validated by UBSan+ASan, which include float-cas
   * goto  : forward jump to a label later in the same block.
   * memcpy/memset: fixed buffers of equal size; index masked (& 7) in-bounds.
 """
+import os as _os, sys as _sys  # bootstrap: make Alki's src/ importable when run from anywhere
+_d = _os.path.dirname(_os.path.abspath(__file__))
+while _d != _os.path.dirname(_d) and not _os.path.isfile(_os.path.join(_d, 'src', 'grammar_bottomup.py')):
+    _d = _os.path.dirname(_d)
+_sys.path.insert(0, _os.path.join(_d, 'src'))
 import random
 from grammar_bottomup import LangSpec
 

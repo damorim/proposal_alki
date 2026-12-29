@@ -19,6 +19,11 @@ A fragment with free==0 is a complete, well-scoped program (emit "{"+text+"}").
 
 Runs ONE (mode, backend) configuration, prints a JSON line.
 """
+import os as _os, sys as _sys  # bootstrap: make Alki's src/ importable when run from anywhere
+_d = _os.path.dirname(_os.path.abspath(__file__))
+while _d != _os.path.dirname(_d) and not _os.path.isfile(_os.path.join(_d, 'src', 'grammar_bottomup.py')):
+    _d = _os.path.dirname(_d)
+_sys.path.insert(0, _os.path.join(_d, 'src'))
 import argparse, json, os, struct, sys, tempfile, shutil, threading, time, random, array
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

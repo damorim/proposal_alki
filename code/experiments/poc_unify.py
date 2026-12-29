@@ -10,6 +10,11 @@ Writes temp .c files under --workdir (NOT /tmp) and cleans them up.
 
 Usage: python3 poc_unify.py <workdir> [N_valid] [N_ub]
 """
+import os as _os, sys as _sys  # bootstrap: make Alki's src/ importable when run from anywhere
+_d = _os.path.dirname(_os.path.abspath(__file__))
+while _d != _os.path.dirname(_d) and not _os.path.isfile(_os.path.join(_d, 'src', 'grammar_bottomup.py')):
+    _d = _os.path.dirname(_d)
+_sys.path.insert(0, _os.path.join(_d, 'src'))
 import os, sys, time, subprocess, shutil, random
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
