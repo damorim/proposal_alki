@@ -35,6 +35,8 @@ method, and generally need those paths adapted to re-run.
 `metrics.py` (k-path).
 
 **Validity / UB-freedom.**
+`validate_shared_c.py` exercises the checked-in C theory with GCC and Clang and runs a prefix through Clang UBSan/ASan. Example: `SAN_N=100 python3 experiments/validate_shared_c.py 300 gcc-11 clang`. See `../results/realc_generality/original_logs/README.md` for the recorded run and limitations.
+
 `realc_validate.py` — two-compiler (gcc + clang) acceptance plus UBSan/ASan runtime checks.
 
 **Bug-finding (deferred arm, excluded from the paper).**

@@ -108,7 +108,9 @@ class RealCRichSpec(LangSpec):
             if any(l.startswith("hfn(") for l in lits):
                 return ("int", -CAP, CAP)
             if len(kids) == 3:
-                return ("int", -CAP, CAP)              # ternary
+                # Either branch may be selected; preserve their actual bounds.
+                left, right = kids[1], kids[2]
+                return ("int", min(left[1], right[1]), max(left[2], right[2]))
             if len(kids) == 1:
                 if any(l.startswith("(int)(") for l in lits):
                     return ("int", -CAP, CAP)          # cast from unsigned or long, both reduced into range
