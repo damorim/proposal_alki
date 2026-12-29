@@ -1,0 +1,11 @@
+{
+  "tool": "yarpgen",
+  "valid_compiled": 2000,
+  "covered_src_lines": 261900,
+  "by_stage": {
+    "other": 106961,
+    "front": 7693,
+    "middle": 117888,
+    "back": 29358
+  }
+}

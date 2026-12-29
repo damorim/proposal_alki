@@ -1,0 +1,42 @@
+{
+  "order": ["start", "stmts", "stmt", "si", "ui", "vec", "svar", "slit", "uvar", "ulit", "vvar"],
+  "rules": {
+    "start": [[{"nt": "stmts"}]],
+    "stmts": [
+      [{"nt": "stmt"}],
+      [{"nt": "stmt"}, {"nt": "stmts"}]
+    ],
+    "stmt": [
+      [{"lit": "s=s*16777619u+(unsigned)("}, {"nt": "si"}, {"lit": ");"}],
+      [{"lit": "s=s*16777619u+("}, {"nt": "ui"}, {"lit": ");"}],
+      [{"lit": "s=s*16777619u+vsum("}, {"nt": "vec"}, {"lit": ");"}]
+    ],
+    "si": [
+      [{"nt": "svar"}],
+      [{"nt": "slit"}],
+      [{"lit": "(("}, {"nt": "si"}, {"lit": " + "}, {"nt": "si"}, {"lit": ") % 30001)"}],
+      [{"lit": "(("}, {"nt": "si"}, {"lit": " - "}, {"nt": "si"}, {"lit": ") % 30001)"}],
+      [{"lit": "(("}, {"nt": "si"}, {"lit": " * "}, {"nt": "si"}, {"lit": ") % 30001)"}],
+      [{"lit": "arr[(unsigned)("}, {"nt": "si"}, {"lit": ") % 8]"}],
+      [{"lit": "st.a"}],
+      [{"lit": "st.b"}],
+      [{"lit": "st.c"}]
+    ],
+    "ui": [
+      [{"nt": "uvar"}],
+      [{"nt": "ulit"}],
+      [{"lit": "("}, {"nt": "ui"}, {"lit": " + "}, {"nt": "ui"}, {"lit": ")"}],
+      [{"lit": "("}, {"nt": "ui"}, {"lit": " * "}, {"nt": "ui"}, {"lit": ")"}]
+    ],
+    "vec": [
+      [{"nt": "vvar"}],
+      [{"lit": "("}, {"nt": "vec"}, {"lit": " + "}, {"nt": "vec"}, {"lit": ")"}],
+      [{"lit": "("}, {"nt": "vec"}, {"lit": " * "}, {"nt": "vec"}, {"lit": ")"}]
+    ],
+    "svar": [[{"lit": "si0"}], [{"lit": "si1"}], [{"lit": "sh0"}], [{"lit": "ch0"}]],
+    "slit": [[{"lit": "0"}], [{"lit": "1"}], [{"lit": "7"}], [{"lit": "100"}], [{"lit": "29999"}]],
+    "uvar": [[{"lit": "ui0"}], [{"lit": "ui1"}]],
+    "ulit": [[{"lit": "0u"}], [{"lit": "3u"}], [{"lit": "255u"}]],
+    "vvar": [[{"lit": "vv0"}], [{"lit": "vv1"}]]
+  }
+}

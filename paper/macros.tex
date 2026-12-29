@@ -1,0 +1,292 @@
+% ============================================================================
+%  Numeric macros for evaluation results (single source of truth).
+%  Update values here; the body text and tables read them.
+% ============================================================================
+
+% --- RQ2 crash counts ------------------------------------------------------
+% All RQ2 numbers come from ONE matched experiment: three independent-seed 2-hour
+% reruns per tool (equal N), every crash reclassified through one common pipeline
+% (pinned gcc-11.4/clang-15, top-two-frame dedup). We report two views: the mean
+% distinct genuine-ICE signatures per matched campaign (the matched-budget
+% headline), and the union of distinct signatures pooled over the three reps.
+% \tool's ingest-and-perturb is deterministic, so its three reps are identical
+% and its per-campaign count equals its union.
+\newcommand{\crashCampaign}{6}      % \tool per matched 2h campaign (= its union; deterministic)
+\newcommand{\crashCampaignGcc}{6}
+\newcommand{\crashCampaignClang}{0} % \tool's lone clang ICE needs >5s, excluded by the uniform budget
+\newcommand{\crashCampaignSd}{0}
+\newcommand{\crashMatchedReps}{three}
+% baseline union of distinct signatures over the three matched reps (equal N):
+\newcommand{\crashMetaMut}{8}
+\newcommand{\crashKitten}{10}
+\newcommand{\crashGrayC}{4}
+% baseline mean +/- sd distinct genuine signatures per matched 2h campaign:
+\newcommand{\crashMetaMutMean}{3.0}
+\newcommand{\crashMetaMutSd}{0.8}
+\newcommand{\crashKittenMean}{6.3}
+\newcommand{\crashKittenSd}{1.3}
+\newcommand{\crashGrayCMean}{2.7}
+\newcommand{\crashGrayCSd}{0.5}
+% \tool's union over its broader set of 13 own reruns (10 ten-minute + 3 two-hour)
+% reaches 9, adding two rarer width routines absent from the matched set.
+\newcommand{\crashUnion}{9}
+\newcommand{\crashReps}{13}
+% Signatures \tool shares with any baseline under the common pipeline: the generic
+% gcc segfault (all four tools) and tree_to_uhwi (with MetaMut, a rare hit). The
+% robustly \tool-exclusive width/size routines are store_one_arg and tree_to_shwi.
+\newcommand{\crashShared}{two}
+\newcommand{\crashWidthClass}{two} % width/size routines no baseline reached in either experiment
+\newcommand{\CrashWidthClass}{Two} % sentence-start form
+
+% --- RQ4 generation bug-finding over a REAL-C grammar (richc.py) ------------
+% \tool generates COMPLEX real-C programs (types int/char/short/long/unsigned/float/double,
+% typed def-use expressions, if/for/while, arrays, functions) bottom-up and
+% valid-by-construction, with crash-prone construct families embedded. NO seed, NO mutation.
+% Grounded in the fas09 campaign (richc_camp.log, 5040 programs). The construct families were
+% identified from known crash routines, so this is constructive REACH over a known bug class,
+% not (yet) discovery of new defects -- the new-defect hunt is separate. Honesty is load-bearing.
+% ---- RQ1 characterization of the defended generator (alki_generator.py, md5 5c6bcfb...),
+% char_rq1.py over N=30,000 programs, fas10 2026-12-28. Nested populations over the fixed 30k;
+% UB corroboration over 1,353 dual-sanitizer (gcc+clang UBSan+ASan) runtime checks with Wilson CI.
+% Raw: pilot/rq1_char/char_rq1_30k.out
+\newcommand{\charN}{30{,}000}
+\newcommand{\charTput}{3{,}900}        % programs/s, single thread (generation only)
+\newcommand{\charLinesMean}{106}
+\newcommand{\charLinesMedian}{159}
+\newcommand{\charLinesPLo}{9}
+\newcommand{\charLinesPHi}{199}
+\newcommand{\charStmtsMean}{201}
+\newcommand{\charCompiled}{100\%}      % gcc-12 AND clang -fsyntax-only (30000/30000)
+\newcommand{\charExecuted}{67.3\%}     % links (gcc -O0) and runs to a checksum within RLIMIT
+\newcommand{\charUBfree}{100\%}        % UBSan+ASan clean, gcc & clang (1353/1353)
+\newcommand{\charUBn}{1{,}353}
+\newcommand{\charUBci}{[99.7, 100]}    % Wilson 95% CI on the UB-free rate
+% feature incidence (% of the 30k): loops, control, data types, exotica
+\newcommand{\featLoop}{87\%}
+\newcommand{\featNestedLoop}{73\%}
+\newcommand{\featArray}{55\%}
+\newcommand{\featMultiFunc}{100\%}
+\newcommand{\featRecursion}{33\%}
+\newcommand{\featPointer}{48\%}
+\newcommand{\featStruct}{39\%}
+\newcommand{\featUnion}{33\%}
+\newcommand{\featBitfield}{33\%}
+\newcommand{\featVector}{39\%}
+\newcommand{\featFloating}{54\%}
+\newcommand{\featComplex}{33\%}
+\newcommand{\featWideint}{33\%}
+\newcommand{\featVarargs}{27\%}
+\newcommand{\featGoto}{32\%}
+\newcommand{\featSwitch}{55\%}
+\newcommand{\featString}{33\%}
+% RQ3 held-out compiler generality (cov_srcaware.py on a fresh --enable-coverage gcc-13.3.0,
+% fas10 2026-12-28; N=2000 valid/tool; source-aware (source_file,line) covered counts).
+% Ranking MetaMut>Alki>YARPGen preserved on the unseen compiler. Raw: pilot/rq3_heldout/.
+\newcommand{\coHeldoutVer}{13.3.0}
+\newcommand{\coDevAM}{0.78}   % alki/metamut, gcc-11.4 dev target
+\newcommand{\coDevAY}{1.06}   % alki/yarpgen, dev
+\newcommand{\coHoAM}{0.77}    % alki/metamut, gcc-13 held-out
+\newcommand{\coHoAY}{1.02}    % alki/yarpgen, held-out
+\newcommand{\genNamed}{six}          % distinct named gcc ICE routines reached, complex real C
+\newcommand{\GenNamed}{Six}
+\newcommand{\genCross}{three}        % of those, structural routines needing declarators/attributes
+\newcommand{\GenCross}{Three}
+\newcommand{\genCampaignN}{5{,}040}  % complex real-C programs in the campaign (richc_camp.log)
+\newcommand{\genBugProgs}{900}       % of those that triggered a gcc ICE (-O0..-O3)
+% VALIDITY-RATE ABLATION on real complex C (richc_camp.log, 5040 programs each) -- the mechanism
+% justification: valid-by-construction is what makes complex programs valid at all.
+\newcommand{\genValidVbcOn}{100\%}   % complex real-C programs that compile with VBC on (5040/5040)
+\newcommand{\genValidVbcOff}{0\%}    % ...with VBC off (0/5040): validity collapses
+% MATCHED generation-vs-baselines (crash_matched.py, fas09, enriched real-C grammar, 3 independent-seed
+% reps, common pipeline: pinned gcc-11.4/clang-15, -O0..-Os, top-two-frame dedup, resource-exhaustion
+% excluded). Generation is deterministic in the signatures it reaches: each of the 3 reps = 7 gcc sigs
+% (the \genNamed{} named routines + the generic gcc segfault) + 1 clang; union gcc 7, union clang 1.
+% Baselines reuse the common-pipeline numbers above (crashKittenMean 6.3 / crashMetaMutMean 3.0 /
+% crashGrayCMean 2.7 per campaign; unions crashKitten 10 / crashMetaMut 8 / crashGrayC 4).
+\newcommand{\genMatchedMean}{7.0}    % generation gcc sigs per matched campaign (deterministic)
+\newcommand{\genMatchedUnion}{7}     % union over the 3 reps (= per-campaign; deterministic)
+\newcommand{\genMatchedClang}{1}     % clang ICE signatures reached
+% LONGER UNMATCHED SCALE CHECK (crash_matched5.py, enriched richc5 grammar, -fopenmp, 8h x 2 hosts,
+% DISJOINT seeds: fas09 SEEDBASE=0 1,974,571 progs; fas10 SEEDBASE=500000 1,867,720 progs; combined
+% 3,842,291). BOTH hosts independently reached the SAME 7 gcc sigs (6 named + generic segfault) +
+% 1 clang, IDENTICAL to the matched 2h set -> union adds nothing (genLongNew=0). SATURATION result.
+\newcommand{\genLongHours}{8}        % per-host wall-clock budget
+\newcommand{\genLongHosts}{two}      % disjoint-seed hosts, union reported
+\newcommand{\genLongProgs}{3.8~million} % combined programs generated+compiled across both hosts
+\newcommand{\genLongGcc}{7}          % distinct gcc ICE signatures, 8h union (= matched set)
+\newcommand{\genLongClang}{1}        % distinct clang signatures, 8h union (= matched set)
+\newcommand{\genLongNew}{0}          % sigs beyond the matched 2h set: none (saturated)
+% DIRECTION x DISCIPLINE 2x2 on scriptsize-C (sweep.py + bu_noattr.py, 30k samples/cell).
+% Top-down raw validity decays with program length: 46% (<20 chars), 4% (20-39),
+% 0.3% (40-59), 0% (60+). Bottom-up is 100% at every length by construction. Without the
+% attribute discipline both directions collapse (BU blind-compose ~3% at ~45 chars).
+\newcommand{\abTdTiny}{46\%}         % top-down raw validity, programs under 20 chars
+\newcommand{\abTdReal}{0.4\%}        % top-down raw validity, 40-59 char programs (5-seed mean)
+\newcommand{\abTdBig}{0\%}           % top-down raw validity, 60+ char programs
+\newcommand{\abBuOffReal}{3\%}       % bottom-up WITHOUT attributes, ~45 char programs
+\newcommand{\abBuOn}{100\%}          % bottom-up WITH attributes, every length
+\newcommand{\genNewBugs}{no}        % new-defect hunt (newbugs.log): all "generic" ICEs are the vecrec construct w/ huge vector_size, no new routine
+% IN-THE-WILD TRUNK CAMPAIGN (RQ4), the strongest-detector/correct-target carry of the future-work
+% item. Assertion/checking-enabled development builds (the config under which assertion failures --
+% the #1 crash category in mutation-based fuzzers like IssueMut -- are observable, invisible on
+% release gcc-11/clang-15): gcc-17 trunk (--enable-checking=yes,rtl,extra) and clang-20 trunk
+% (LLVM_ENABLE_ASSERTIONS=ON), both on fas10. Three arms, all from-scratch (no seed, no mutation):
+%  (1) crash oracle on gcc-17: 71,437 programs -> 1 signature (tree_to_shwi, the SAME long-standing
+%      unroll-pragma overflow that ICEs gcc-12; present in a documented-fragile path, PR112795 family;
+%      not a confirmed new defect), saturated.
+%  (2) crash oracle on clang-20: 98,049 programs -> 0 genuine assertion failures. Clang was reached
+%      for the FIRST time here: Alki's enriched generator emitted GCC-only constructs (nested fns,
+%      __builtin_shuffle, _Decimal, ...) that clang rejected at parse, so its optimizer was never
+%      exercised; a dialect adapter (clang-safe construct set, same grammar) gives ~99% clang compile.
+%  (3) differential wrong-code over UB-free-by-construction programs, gcc-17/gcc-12/clang-20/clang-19,
+%      -O0..-Os: 1.5M programs -> 0 miscompilation candidates, 0 false positives (8 UB-slip discarded
+%      by a lazy UBSan+ASan filter). Soundness, not a bug count.
+% Net: under the strongest oracle and the correct (and newly-reachable) targets, from-scratch VBC
+% generation surfaces one LIVE but long-standing crash and no new defect -- ruling out detector
+% blindness, target hardness, and dialect-unreachability, and localizing the limit to the fixed
+% adversarial-construct set (RQ4 mechanism). 0-new is a real negative result; do not spin it.
+\newcommand{\wildGccProgs}{71{,}437}    % gcc-17 trunk crash-oracle programs
+\newcommand{\wildClangProgs}{98{,}049}  % clang-20 trunk crash-oracle programs
+\newcommand{\wildDiffProgs}{1.5~million}% differential UB-free programs across 4 compiler versions
+\newcommand{\wildDiffFP}{0}             % differential OBSERVED false positives (NOT a soundness proof; construction+sanitizer oracle)
+\newcommand{\wildTrunkSig}{\texttt{tree\_to\_shwi}} % the single signature live on gcc-17 trunk
+% --- verified efficiency ablation (RQ6) ------------------------------------
+% RQ3 coverage of real-C generation on instrumented gcc-11.4 (cov_richc.out, 556 files, 346545
+% MEASURED on instrumented gcc 11.4 at -O2 -fopenmp, build tooling excluded. Reachable
+% denominator = lines any real-or-generated input executes = baseline(35k real-seed corpus)
+% UNION ours = 163,242 lines; baseline defines it (100%). Enriched grammar (richc5:
+% pointers/structs/loops/libcalls + OpenMP + strings/_Complex/arith/branch/struct stores):
+% final 108,786 lines = 66.6% of reachable; at 500 programs 101,428 = 62.1%.
+% Base real-C grammar (no enrichment): 87,017 = 53.3%.
+\newcommand{\genCovReach}{163{,}242}   % reachable lines (baseline UNION ours, tooling excluded)
+\newcommand{\genCovLo}{101{,}428}      % enriched lines covered at 500 programs
+\newcommand{\genCovHi}{108{,}786}      % enriched lines covered at 22,000 programs
+\newcommand{\genCovPct}{66.6\%}        % 108786/163242, of REACHABLE code
+\newcommand{\genCovBase}{87{,}017}     % base real-C grammar, no enrichment
+\newcommand{\genCovBasePct}{53.3\%}    % 87017/163242
+\newcommand{\genCovTotal}{346{,}545}   % whole instrumented build (556 files), for context only
+\newcommand{\genCovN}{22{,}000}
+\newcommand{\ablExtension}{22\times} % extension+sharing memory reduction (measure_extension: 21.5x at 1M)
+\newcommand{\ablHashcons}{0.6\text{--}1.7\times} % hash-consing alone (measure_dag): weak, worse for short programs (math-mode content)
+% --- STRENGTHENED RQ3 ablation (exp_2x2.py / exp_mem.py / exp_kpath2.py, local, variance-backed) ---
+% 2x2 validity-vs-length, 5 seeds, tight bands. Both discipline-OFF cells collapse with length
+% (BU-attr: 0.30 ->0.11->0.024->0.004->~0 ; TD-attr: 0.47->0.04->0.004->~0), only BU+attr holds 100%.
+% => the ATTRIBUTE DISCIPLINE, not the bottom-up direction, is the validity lever. TD+attr cell =
+% solver route (ISLa), ~100% valid at ~1 prog/s (RQ1).
+\newcommand{\abValidSeeds}{five}       % seeds for the 2x2 validity sweep
+\newcommand{\abBuOffShort}{30\%}       % BU-attr validity, <20 char programs (blind compose)
+\newcommand{\abBuOffMid}{2.4\%}        % BU-attr validity, 40-59 char programs (collapses like TD)
+% RQ3 fourth cell: controlled environment-aware (symbol-table) top-down generator (rq3_baseline.py,
+% fas09, 3 seeds). 100% valid at EVERY length bin (<=20..80+), clang cross-check 900/900 agree.
+% Throughput (valid programs/s, 3-seed mean): scoped-TD 53,276+/-2404 @100% valid; naive-TD 15,027+/-424 @20% valid.
+\newcommand{\abTdScoped}{100\%}          % symbol-table top-down validity, all lengths
+\newcommand{\abTdScopedTput}{53{,}000}   % scoped top-down valid programs/s
+\newcommand{\abTdScopedClang}{900/900}   % clang cross-check agreement for scoped TD
+% SYNTHESIZED-OBLIGATION ablation (td_vs_bu_range.py, signed-int {+,-,*}, overflow=sole UB channel,
+% oracle clang -fsanitize=undefined -fno-sanitize-recover; n=300/cell = 100 x 3 seeds, depths 1..6).
+% BU UB-free 100% all depths (validates interval logic). TD-noretry (symbol table, no range guarantee):
+% 100,100,86.3,35.7,7.3,0.3%. TD-retry (bounded per-node search): ~100% but attempts/prog 3,9,22.4,
+% 58.8,166.6,513.9. See evaluation.tex ablation.
+\newcommand{\abRangeN}{300}              % programs per cell per depth
+\newcommand{\abRangeSeeds}{three}
+\newcommand{\abRangeDepth}{6}            % max expression depth tested
+\newcommand{\abRangeBU}{$100\%$}         % bottom-up UB-free, every depth
+\newcommand{\abRangeTdMid}{$36\%$}       % TD no-search, depth 4
+\newcommand{\abRangeTdLo}{$0.3\%$}       % TD no-search, depth 6
+\newcommand{\abRangeAttLo}{3}            % TD-retry attempts/prog, depth 1
+\newcommand{\abRangeAttMid}{59}          % TD-retry attempts/prog, depth 4
+\newcommand{\abRangeAttHi}{514}          % TD-retry attempts/prog, depth 6
+% Constructive range-aware top-down baseline (range-restricted productions, search-free):
+% td_vs_bu_range.py TD_ctor arm, n=300, seeds 1,2,3, depths 1-6 (fas10, 2026-12-28):
+% 100.0% UB-free at EVERY depth, 0 regeneration attempts. Raw: pilot/rq4_range_ctor/d*.json
+\newcommand{\abRangeCtorBU}{$100\%$}  % constructive TD UB-free rate, every depth (search-free)
+% REUSE ablation (rq3_baseline.py, controlled microbenchmark, output distribution fixed, 3 seeds):
+% reuse-on 50,952+/-1102 progs/s vs reuse-off 23,580+/-738 progs/s => 2.16x; both 100% valid.
+\newcommand{\abReuseRatio}{\ensuremath{2.2\times}}  % cross-program reuse throughput gain
+\newcommand{\abReuseOn}{51{,}000}        % reuse-on programs/s
+\newcommand{\abReuseOff}{24{,}000}       % reuse-off programs/s
+% Memory SCALING (exp_mem.py, 3 seeds): extension/prefix-sharing ratio GROWS with pool size, proving
+% a structural (not constant) win: 1k=0.4x, 10k=3.6x, 100k=13.6x, 1M=21.5x (177.9 vs 8.3 MB).
+% Hash-consing ALONE stays weak and does not grow with pool: 0.57x (len45), 0.99x (300), 1.75x (1500).
+\newcommand{\ablExtScale}{$0.4\times$ at $10^3$ inputs to $21.5\times$ at $10^6$}
+% k-path EMITTER isolation (exp_kpath2.py, 3 seeds, SAME pool): interleaved 35.0% [34.5,35.3] vs
+% flat 25.3% [25.1,25.4]. Flat is BUDGET-INVARIANT (same cov from n=100). Holding the emitter fixed,
+% pool DEPTH (rounds) adds 0 pts once saturated and component SIZE (maxlen) adds <0.5 pt => emitter,
+% not pool tuning, is the lever.
+\newcommand{\abKpathInterBand}{$34.5$--$35.3\%$}
+\newcommand{\abKpathFlatBand}{$25.1$--$25.4\%$}
+\newcommand{\abKpathSeeds}{three}
+
+% --- RQ2 (Arm A): constrained-C head-to-head mirroring Fandango's own C case study ---------
+% Protocol (FIXED): scriptsize-C under its def-use + no-redeclaration constraints; gcc-11.4.0
+% (-fsyntax-only) as the SHARED validity oracle (exactly Fandango's C-case-study oracle);
+% one-minute budget x 5 trials, single-threaded, one core of the same host. Metrics mirror
+% Fandango's study: validity (gcc-accepted %), throughput (valid programs/min), program size
+% (chars). \tool = scriptsize-C generator (pilot/scriptsizec_experiment.py); Fandango = same
+% MEASURED (fas10, rq2_sized.py, R=3 trials x T=300s, one core, same host). Hardened/sound protocol:
+% (a) validity oracle requires BOTH gcc-11.4.0 AND clang to accept the main-wrapped block
+%     (-fsyntax-only -w; sound+complete for the scriptsize-C int-only subset; -w so valid `a<b;`
+%     is not rejected) -- documented in pilot/rq2_matched/VALIDITY_METHODOLOGY.md;
+% (b) SIZE-MATCHED: Alki's target_len set so its mean output (69 chars) matches Fandango's own
+%     mean (58 chars), so the throughput gap cannot be attributed to Alki emitting larger OR
+%     smaller programs; plus a size SWEEP (51..368 chars) showing the result is not length-specific;
+% (c) 5-min budget (Fandango's valid rate DECLINES with budget: 68/s @20s in Table 2 -> 7.0/s @300s);
+% (d) Alki throughput is reservoir-sampled per emitted program (conservative; includes bookkeeping).
+% Fandango: 80.6% valid (per-trial 71.8-90.7; gcc/clang agree to <=0.2pp), 7.0 valid/s, 58 char mean.
+% Alki (size-matched): 100% valid (Wilson CI [99.6,100]), 100,019 valid/s, 69 char mean. Ratio ~14,000x.
+% Sweep (all 100% valid): 132,974/s @51 chars .. 29,513/s @368 chars. Raw: pilot/rq2_matched/rq2_sized.json.
+\newcommand{\cgenBudget}{five-minute}
+\newcommand{\cgenTrials}{three}
+\newcommand{\cgenFandValidRate}{80.6\%}
+\newcommand{\cgenFandValidRange}{71.8--90.7\%}
+\newcommand{\cgenFandTput}{7.0}
+\newcommand{\cgenFandSize}{58}
+\newcommand{\cgenAlkiValidRate}{100\%}
+\newcommand{\cgenAlkiCI}{[99.6, 100]}
+\newcommand{\cgenAlkiTput}{100{,}019}
+\newcommand{\cgenAlkiSize}{69}
+\newcommand{\cgenTputRatio}{\ensuremath{\approx\!14{,}000\times}}
+\newcommand{\cgenSweepLoSize}{51}
+\newcommand{\cgenSweepLoTput}{132{,}974}
+\newcommand{\cgenSweepHiSize}{368}
+\newcommand{\cgenSweepHiTput}{29{,}513}
+
+% --- Generality: the shared engine on real C (RealC attribute theory realc_rich.py on the shared
+% grammar_bottomup.py engine). MEASURED 30k characterization (fas09/fas10, gcc-11.4 + clang,
+% SAN_N=1500; pilot/realc_generality/realc_rich.py). 100% two-compiler valid, 100% sanitizer-clean.
+% COVERAGE (fas09 instrumented gcc-11.4, cov_select N=3000 of a 200k pool, source-aware): engine-native
+% 206,362 lines = 39.3% of gcc = 78% of the coverage-tuned procedural generator's 263,271 (50.2%).
+\newcommand{\rcSpecLines}{247}
+\newcommand{\rcN}{30{,}000}
+\newcommand{\rcValid}{100\%}
+\newcommand{\rcValidCI}{[99.99, 100]}
+\newcommand{\rcSanN}{1{,}500}
+\newcommand{\rcSan}{100\%}
+\newcommand{\rcSanCI}{[99.74, 100]}
+\newcommand{\rcFeatArr}{100\%}
+\newcommand{\rcFeatStruct}{97.5\%}
+\newcommand{\rcFeatUns}{100\%}
+\newcommand{\rcFeatVec}{100\%}
+% engine-on-the-engine coverage (Option A): generality shown to reach deep compiler code, not just validity
+\newcommand{\rcEngineCovPct}{41.0\%}
+\newcommand{\rcEngineOfProc}{82\%}
+\newcommand{\rcEngineOfProcHeldout}{80\%}
+\newcommand{\rcProcCovPctHead}{50.2\%}
+
+% --- RQ5 (Arm B): VALIDATED differential wrong-code campaign (supersedes the earlier narrow
+% 1.5M unsigned-only UB-safe arm). Multi-width INTEGER sublanguage (char/short/int/long +
+% unsigned variants, usual promotions/conversions), UB-free by a synthesized range attribute,
+% so it exercises SIGNED multi-width arithmetic the old narrow arm excluded. One FNV checksum
+% per (compiler, opt) is the oracle. Campaign (fas10 adw4b_out): 666,379 programs, 100%
+% evaluated, gcc-17 trunk + clang-20.1.8 (assertions) + clang-22, -O0..-Os, 6h, 32 workers ->
+% 0 miscompiles, 0 ICE, 0 false positives. The oracle is VALIDATED, not blind: it fires on a
+% positive-control corpus of 3 real miscompiles (LLVM #215533, #249352, #250400) on our
+% binaries; generator UB-freedom checked by UBSan at n=29,984 (0 UB). Co-baseline: YARPGen,
+% 13,576 loop-heavy programs under the same oracle -> also 0. A validated-oracle null.
+\newcommand{\wcProgs}{666{,}379}
+\newcommand{\wcCompilers}{gcc-17 trunk, clang-20.1.8 (assertions), and clang-22}
+\newcommand{\wcHours}{six}
+\newcommand{\wcDiv}{zero}            % output divergences (miscompiles)
+\newcommand{\wcControls}{three}      % positive-control real miscompiles the oracle catches
+\newcommand{\wcUbScan}{29{,}984}     % UBSan generator-soundness check programs (0 UB)
+\newcommand{\wcYarpProgs}{13{,}576}  % YARPGen co-baseline programs under the same oracle

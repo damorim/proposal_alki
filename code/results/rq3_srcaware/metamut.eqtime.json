@@ -1,0 +1,16 @@
+{
+  "tool": "metamut",
+  "T": 1200.0,
+  "workers": 24,
+  "elapsed": 1200.1,
+  "attempted": 15000,
+  "valid_compiled": 11232,
+  "corpus_exhausted": true,
+  "covered_src_lines": 393713,
+  "by_stage": {
+    "other": 172412,
+    "front": 20921,
+    "middle": 164723,
+    "back": 35657
+  }
+}

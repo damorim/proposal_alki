@@ -1,0 +1,79 @@
+% ============================================================================
+%  Discussion: ingest-and-perturb as a complementary (secondary) mode.
+% ============================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\begin{bugfinding}
+\subsection{Ingest-and-perturb: a complementary mutational mode}
+\label{sec:eval:ingest}
+
+The representation that generates programs can also fold \emph{real} ones in: a parsed subtree is the
+same kind of node as a generated fragment (\S\ref{sec:approach:ingest}), so \tool can ingest a seed
+and perturb the size and width literals in its prefix. This is a complementary, mutational mode,
+secondary to the generational result of \S\ref{sec:eval:gen:bugs}; we report it here, not as a research
+question, to keep the main thread on generation.
+
+\paragraph{Setup and result.} We fuzz the pinned \texttt{gcc}~11.4 and \texttt{clang}~15 for crashes,
+running \tool's ingest-and-perturb against the best mutation fuzzers Kitten~\cite{kitten},
+MetaMut~\cite{metamut}, and GrayC~\cite{grayc} (the generators ISLa, Fandango, and YARPGen find
+none). All tools share one seed corpus, the $35{,}473$ C programs IssueMut~\cite{issuemut} distilled
+from GCC and LLVM bug reports; retained crashes are compared using the
+common classification protocol (\S\ref{sec:eval:setup}: top-two-frame dedup, resource-exhaustion excluded, and an
+\emph{attribution control} that credits a crash to a technique only if the input without its added
+code compiles cleanly). Over \crashMatchedReps{} independent-seed $2$\,h reruns per tool
+\tool finds \crashCampaign{} distinct ICEs per campaign in this ingest-and-perturb mode
+(deterministic; a separate experiment from the seedless generator's \genMatchedMean{} of RQ4,
+not to be added to it), on par with the strongest mutator (Kitten, \crashKittenMean) and above
+MetaMut~(\crashMetaMutMean) and GrayC~(\crashGrayCMean); GrayC's retained keys were not
+replayed within the common timeout (\S\ref{sec:eval:setup}). Pooled over the three reps the stochastic mutators accumulate more
+distinct signatures (Kitten~\crashKitten, MetaMut~\crashMetaMut) than deterministic \tool, a real
+breadth advantage we do not explain away.
+
+\paragraph{Which routines, and the link to RQ4.} The case rests not on totals but on \emph{which}
+routines each tool reaches. Driving a seed's size and width literals to adversarial boundary values
+($\Sigma_{\mathrm{adv}}=\{-1,0,\pm 2^{31},2^{32}\}$) yields one coherent width/size-overflow class in
+gcc's front end: \crashWidthClass{} named routines in it, \texttt{store\_one\_arg} and
+\texttt{tree\_to\_shwi}, are reached by no baseline, in the matched set or in extended runs (MetaMut
+to $11$\,h, Kitten to corpus exhaustion), while a third, \texttt{tree\_to\_uhwi}, \tool reaches in
+every rep and MetaMut in one. Conversely, the mutators' own named routines need a declarator,
+attribute, or vector type that literal perturbation cannot add to a seed. No \tool\ ingest run
+reached them at the matched budget. The seedless generator in RQ4 \emph{constructs} three of
+them (\texttt{make\_ssa\_name\_fn}, \texttt{fold\_convert\_loc}, \texttt{handle\_argspec\_attribute},
+\S\ref{sec:eval:gen:bugs}), so the limit is the perturbation operator, not the representation. The
+seeded inputs track the mutators on cumulative whole-tree coverage ($117$--$154$k gcc lines), a separate
+measurement from the non-tool fraction \S\ref{sec:eval:gen:cov} reports for the seedless generator. Under the
+common pipeline the two sides coincide on just \crashShared{} signatures (a generic gcc segfault, and
+\texttt{tree\_to\_uhwi} with MetaMut).
+
+\end{bugfinding}
+
+\subsection{When the Discipline Applies, and at What Cost}
+\label{sec:discussion:applies}
+
+The attribute discipline pays off exactly when validity is \emph{non-local}: when a constraint couples
+parts of an input far apart, so a syntax-only generator produces mostly invalid output and the
+alternatives reach for a solver, a search, or a seed. Declare-before-use, type-correctness, equal CSV
+arity, and freedom from the modeled sources of undefined behavior are such constraints, and there the
+synthesized summary discharges the obligation by construction and, stored with the fragment, makes it
+reusable (\S\ref{sec:approach:effort}). Where validity is instead \emph{structural} (XML tag balance,
+reStructuredText element form), the grammar or a short emitter already secures it and an attribute adds
+nothing. The discipline also has a clear boundary: a constraint whose context cannot be practically
+summarized bottom-up, such as tar's byte-level header checksum, falls to a procedural emitter larger than
+the shared engine, and we claim no leverage there. The cost is authoring: each non-local constraint needs
+an attribute summary, a synthesis rule per production, and a completion policy, written and validated
+against an oracle (\S\ref{sec:approach:provenance}); Fandango's Python-and-libraries constraint language
+expresses some constraints ours cannot summarize conveniently, trading its per-input search for our
+one-time authoring.
+
+\paragraph{Toward measured rule synthesis.} We author attribute rules by the protocol of
+\S\ref{sec:approach:provenance} (state a constraint and a measurable oracle, have an LLM draft the
+summary, synthesis rules, and completion policy, and keep the result only when it passes the oracle), but
+we do not evaluate that protocol: its rule-generation step was run by hand and unlogged, and we report no
+controlled success rate. The semantic core (name sets, C types, value-range intervals) is small and
+audited once, so what remains per format is wiring each production to the right combinator from a standard
+BNF, a constrained task with soundness and completeness oracles ready to score it (labeled seeds; the
+compiler, a UB sanitizer, and a differential checksum). Turning this into one reproducible, measured
+pipeline is the method's main open problem.
+
+

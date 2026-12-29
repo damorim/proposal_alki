@@ -1,0 +1,801 @@
+% ============================================================================
+%  Evaluation section.  Two arms, plus a supporting ablation:
+%    ARM A -- Generation quality (mirrors Fandango's own evaluation):
+%      RQ1 intrinsic quality on the five Fandango subjects
+%      RQ2 constrained C generation head-to-head with Fandango (its C case study)
+%      RQ3 compiler coverage reach
+%    ARM B -- Bug-finding (a capability Fandango's evaluation does not measure):
+%      RQ4 constructive reach of crash-triggering structure (controlled)
+%      RQ5 in-the-wild bug-finding and differential wrong-code
+%    RQ6 ablation (which mechanisms drive the results)
+%  Ingest-and-perturb is demoted to the Discussion section (secondary).
+%  Numbers marked \pending{} are placeholders awaiting the full runs.
+% ============================================================================
+% \tool and \pending are defined in the preamble (main.tex).
+
+\section{Evaluation}
+\label{sec:eval}
+
+% NOTE (2026-12-23): the BUG-FINDING arm (crash reach + in-the-wild/wrong-code) is DEFERRED --
+% its results were inconclusive (constructive reach, null wrong-code) and Fandango's paper reports
+% no bug-finding. It is preserved inside \begin{bugfinding}...\end{bugfinding} blocks, excluded via
+% \excludecomment{bugfinding} in main.tex. To RESTORE: \includecomment{bugfinding} and renumber
+% (the visible ablation RQ4 goes back to RQ6; the deferred crash/wild subsections are RQ4/RQ5).
+
+We evaluate \tool, our store-backed bottom-up input generator, as a \emph{generator}: how good are
+the inputs it produces? RQ1 follows Fandango's five benchmark subjects and principal generation
+metrics~\cite{fandango}, with a shorter budget and different validity sampling. Fandango also studies
+expressiveness and GIF/SVG case studies; our evaluation does not reproduce those studies.
+
+\begin{description}
+  \item[RQ1 (Head-to-head with grammar-based generators).] Is \tool a better input generator than the
+    grammar-based state of the art (Fandango, ISLa) on speed, diversity, conciseness, and validity,
+    including a constrained-C deep dive?
+  \item[RQ2 (Coverage reach).] How much of a real compiler do \tool's valid inputs exercise,
+    relative to seed-mutation and generative baselines?
+  \item[RQ3 (Ablation).] Which mechanisms drive \tool's results, and is each justified?
+\end{description}
+We first characterize what \tool's real-C generator \emph{produces} and show the shared engine realizes it
+(\S\ref{sec:eval:realc}), then answer the three research questions.
+
+\paragraph{One generator.} \tool is a single bottom-up, valid-by-construction generator: a
+format-independent engine composes grammar fragments carrying synthesized attributes, and a language is
+supplied as one \emph{attribute theory} (\S\ref{sec:approach:attr}). The same engine drives the five grammar
+subjects of RQ1 and, given a real-C attribute theory, generates real C (\S\ref{sec:eval:realc}). For the
+compiler-coverage study (RQ2) we run \tool's real-C generator in a performance-tuned form, a dedicated
+codebase that applies the same discipline to C (\S\ref{sec:approach:effort}); \S\ref{sec:eval:realc} shows
+the grammar-parametric engine alone, given only an attribute theory, reaches \rcEngineOfProc{} of its
+coverage. RQ3's ablations use small controlled probes (a top-down symbol-table generator, a value-range
+microbenchmark, a DAG-store variant), each labeled where it appears.
+
+\begin{bugfinding}
+\paragraph{Bug-finding (deferred).} With a separate real-C generator built on the same bottom-up
+attribute discipline: crash reach shows from-scratch generation constructs crash-triggering
+structure under a pinned oracle, and an in-the-wild study carries the hunt to development trunks and
+adds a UB-free differential wrong-code campaign.
+\end{bugfinding}
+
+\subsection{Experimental Setup and Methodology}
+\label{sec:eval:setup}
+
+\paragraph{Subjects and grammars.} RQ1 uses the five subjects of the Fandango and ISLa
+evaluations~\cite{fandango,isla}: scriptsize-C (the semantically constrained C subset of
+\S\ref{sec:example}), CSV, XML, tar, and reStructuredText. So that every tool consumes an
+\emph{identical} grammar, we convert each baseline's grammar to \tool's format one-to-one; a comparison
+on different grammars would be meaningless. RQ1's constrained-C case and RQ2 use a fixed \texttt{gcc}~11.4
+as the validity oracle and coverage target, while the characterization (\S\ref{sec:eval:realc}) validates
+with \texttt{gcc-12} and \texttt{clang}.
+
+\paragraph{Baselines, and why each.} For RQ1 the baselines are the two grammar-with-constraints
+generators that define the state of the art: \textbf{ISLa}~\cite{isla} (an SMT/Z3 solver) and
+\textbf{Fandango}~\cite{fandango} (evolutionary search). RQ2 coverage adds the strongest compiler
+fuzzers as downstream references: the \emph{mutation} fuzzers \textbf{Kitten}~\cite{kitten} and
+\textbf{MetaMut}~\cite{metamut}, which mutate the $35{,}473$ C programs IssueMut~\cite{issuemut}
+distilled from GCC and LLVM bug reports (the same corpus is a coverage reference in RQ2), and the
+UB-free C \emph{generator} \textbf{YARPGen}~\cite{yarpgen}. Versions: ISLa~1.14.4, Fandango~1.3.2,
+YARPGen~2.0 (\texttt{95bbeab}), Kitten (\texttt{kittentool/kitten:v1}), MetaMut (\texttt{58ea79e}).
+\tool\ shares ISLa and Fandango's grammar-based, domain-agnostic cell; the compiler fuzzers are
+domain-specific (YARPGen) or non-grammar mutators (MetaMut, and Kitten, which mutates grammar-parsed
+inputs).
+
+\paragraph{Metrics, mapped to the baselines' own.} RQ1 reuses the Fandango/ISLa metrics: speed
+(inputs/s in a fixed budget), diversity ($k$-path coverage at $k{=}4$ from Fandango's own
+\texttt{compute\_coverage}), conciseness (input length), and validity (the fraction accepted by each
+subject's reference oracle, e.g.\ clang for scriptsize-C). Because $k$-path is a count ratio whose
+denominator can differ across generators, we read it only as a same-grammar \tool-vs-Fandango
+comparison and mark ISLa's self-reported value n/c. RQ3 measures each mechanism on the signal it
+targets (validity, $k$-path, throughput, memory).
+
+\paragraph{Fairness controls.} For RQ1 each tool runs through its \emph{own} published harness, reusing
+the baselines' oracle and \texttt{compute\_coverage} verbatim under the same grammar and budget. For
+RQ2 every tool's valid programs are compiled through one instrumented gcc build under identical caps
+(\S\ref{sec:eval:gen:cov}).
+
+\begin{bugfinding}
+\paragraph{Bug-counting methodology.} A \emph{crash} is a compiler segfault, assertion failure, or
+ICE, deduplicated by the top two stack frames; a counted crash need not reproduce on a current release
+(RQ5's question, \S\ref{sec:eval:wild}). For every tool alike we \emph{exclude} two non-bug classes:
+deep recursion and stack exhaustion (the standard mandates only $63$ nesting levels, \S5.2.4.1,
+routinely won't-fix) and \emph{resource exhaustion} (an adversarial size driving an unbounded
+allocation; we cap address space and treat an OS kill as a non-crash). Exclusions and attribution do
+not by themselves establish a distinct root cause or reportable defect. To credit a crash to a
+\emph{technique} rather than its seed, an \textbf{attribution control} counts it only if the input
+\emph{without} the technique's added code compiles cleanly at the same compiler and level; the seedless
+RQ4 generator attributes by construction (\S\ref{sec:eval:gen:bugs}). Each campaign uses $40$ workers under a
+$2$\,GB cap and short timeout, confirms each crash by a second compile, and sweeps $-$O0 through $-$Os
+for the baselines and $-$O0/$-$O2 for \tool, so the opt grid favors the baselines.
+
+\paragraph{Common cross-tool classification.} To compare \emph{which} crashes each tool reaches across
+separate harnesses, we fix one signature space for both crash comparisons: pinned gcc~11.4/clang~15,
+the $2$\,GB/$5$\,s oracle, top-two-frame dedup, and one normalized-marker rule. RQ4's generation
+applies it online; the ingest comparison maps retained reproducers onto it retrospectively (its
+campaigns predate this step), replaying \tool's ingest reproducers under the uniform $5$\,s budget. This
+cannot recover crashes a campaign's oracle discarded, and GrayC's larger programs exceed $5$\,s on
+recompile, so we retain its recorded keys rather than reclassifying them, which limits its signature
+set's comparability. Under this budget the two sides coincide on \crashShared{} signatures (a generic
+gcc segfault and \texttt{tree\_to\_uhwi} with MetaMut), not evidence against the width/size routines
+that remain \tool-exclusive (\S\ref{sec:discussion}).
+
+\paragraph{Seed corpus (ingest comparison).} \tool and the mutation fuzzers consume the same
+$35{,}473$ C programs IssueMut~\cite{issuemut} distilled from GCC and LLVM bug reports, filtered to
+those that compile cleanly so the attribution control is well-defined. Only the operator differs: the
+baselines mutate a seed, \tool keeps a seed's prefix and perturbs its size and width literals.
+\end{bugfinding}
+
+\paragraph{Budgets and protocol.} RQ1 uses the baselines' fixed-time protocol; RQ2 compares at a
+fixed valid-program count (\S\ref{sec:eval:gen:cov}). Each compiler invocation runs under
+address-space and CPU limits (\texttt{RLIMIT\_AS}, \texttt{RLIMIT\_CPU}), so a pathological input
+that triggers an enormous allocation is bounded rather than skewing the run.
+
+\paragraph{Hardware.} RQ1's generators are \emph{single-threaded}, so throughput reflects the
+algorithm, not parallelism. We ran \tool and Fandango live on one core of a single workstation (10-core
+Apple M5, $32$\,GB RAM) over the same ten seeds, a same-host comparison; ISLa's figures are from its
+published transcript on different hardware. The RQ2 coverage experiment runs on a Linux x86\_64 server
+with an instrumented gcc build, whose parallelism speeds the measurement, not any one generator. The
+implementation and all scripts will be released as an artifact (anonymized for review), including the
+RQ1 driver, the coverage-extraction scripts, and a manifest mapping each figure and table to its code,
+configuration, and raw per-trial data.
+
+\subsection{The Real-C Generator and the Shared Engine}
+\label{sec:eval:realc}
+\label{sec:eval:char}
+
+\paragraph{What the generator produces.} \tool's real-C generator builds complex real-C programs bottom-up
+from the valid-by-construction discipline, with no seed and no mutation (\S\ref{sec:approach:effort}). Over a
+fixed sample of $\charN{}$ programs we report three \emph{nested} populations, each over the full-sample
+denominator so no failure silently leaves the count: \emph{checked} (emitted under the construction
+invariants, $100\%$); \emph{compiled} (accepted by \texttt{gcc-12} \emph{and} \texttt{clang}, both
+\texttt{-fsyntax-only}: $\charCompiled{}$); and \emph{executed} (links under \texttt{gcc -O0} and runs to a
+checksum: $\charExecuted{}$, the remainder being programs whose single sink is unreached or whose bounded
+loops time out, an execution-reachability property, not invalidity). The programs are substantial (mean
+$\charLinesMean{}$ lines; $\charStmtsMean{}$ statements) and feature-rich: loops $\featLoop{}$ (nested
+$\featNestedLoop{}$), multiple functions $\featMultiFunc{}$, \texttt{switch} $\featSwitch{}$, arrays
+$\featArray{}$, pointers $\featPointer{}$, \texttt{struct} $\featStruct{}$, floating point $\featFloating{}$,
+GCC vectors $\featVector{}$, \texttt{\_\_int128} $\featWideint{}$, recursion $\featRecursion{}$, among
+others. They are emitted at $\charTput{}$ programs/s on one thread. An UBSan+ASan runtime check under both compilers
+over $\charUBn{}$ executed programs finds no counterexample (sanitizer-clean $\charUBfree{}$, Wilson CI
+$\charUBci{}$, corroboration of the construction, not proof).
+
+\paragraph{The shared engine on real C.} That generator is a performance-tuned form; we now show the
+generality claim of \S\ref{sec:approach:attr} (that the attribute theory is the \emph{only}
+language-specific parameter) holds on the shared engine itself: the same engine that drives the five grammar
+formats, byte for byte, also generates a substantial real-C fragment when given nothing but a new attribute
+theory.
+
+\paragraph{Setup.} We wrote one attribute theory, \textsc{RealC} (\rcSpecLines{} lines of synthesis rules
+plus completion policy), whose attribute is a C type together with a value range. It covers signed
+\texttt{int}/\texttt{short}/\texttt{char}/\texttt{long}, \texttt{unsigned}, and \texttt{unsigned
+\_\_int128} arithmetic, bounded \texttt{double} and \texttt{long double} arithmetic, fixed-size arrays with
+bounded indexing, a by-value struct, a union, an enum, GCC \texttt{vector\_size} vectors, control flow
+(\texttt{if}, \texttt{for}, \texttt{while}, \texttt{do}, \texttt{switch}, the ternary and short-circuit
+operators), several helper functions (exercising interprocedural optimization) and pointer reads, and
+\texttt{\_\_builtin} intrinsics. UB-freedom is in the theory, not the
+grammar: a signed operation whose range could leave its type returns $\bot$ and is discarded; unsigned,
+vector, and \texttt{\_\_int128} arithmetic is defined wrap; array and loop indices are reduced modulo the
+size; shift amounts are masked and divisors forced nonzero; floating-point results are folded through a
+bit reinterpretation (defined for every value); and the completion policy initializes every object
+(\S\ref{sec:approach:attr}, construction argument). The engine source is unchanged from the five-format
+runs. We generate \rcN{} programs, apply the sound two-compiler oracle of \S\ref{sec:eval:rq1} (both
+\texttt{gcc}~11.4 and \texttt{clang} must accept) with a UBSan${+}$ASan runtime check on a
+\rcSanN{}-program sample, and measure its \texttt{gcc} coverage exactly as RQ2 does.
+
+\paragraph{Results: validity.} Every program is accepted by both compilers (\rcValid{} two-compiler
+validity, Wilson CI \rcValidCI{}) and no sanitizer counterexample appears in the \rcSanN{} runtime checks
+(\rcSan{} sanitizer-clean, CI \rcSanCI{}), so this richer fragment is valid and undefined-behavior-free by
+construction on exactly the terms scriptsize-C's scope and CSV's field-count are: by instantiating the
+fixed engine with one more attribute theory.
+
+\paragraph{Results: coverage.} The generality reaches \emph{deep compiler code}, not just the parser. On
+the instrumented \texttt{gcc}~11.4 of RQ2, the engine-native generator covers \rcEngineCovPct{} of
+non-tool lines, \rcEngineOfProc{} of the \rcProcCovPctHead{} reached by the \emph{performance-tuned
+procedural} generator, which was refined against this compiler over many coverage-directed rounds. Closing
+the gap is not a matter of more constructs: adding a dozen syntactic families (long, \_\_int128, unions,
+enums, more control flow) moved coverage by under one point, whereas adding
+\emph{optimization-triggering patterns} (vectorizable, reduction, and if-convertible loops over escaping
+global arrays, floating-point SIMD and \texttt{long double}, multi-function calls, and intrinsics) moved it
+by sixteen. We located the residual by diffing the two generators' covered lines per source file: once the
+loop and vectorizer passes are driven (\texttt{tree-vect-*}, \texttt{ivopts}), it concentrates in
+\emph{constant-folding pattern breadth}: \texttt{gimple-match} and \texttt{generic-match}, the
+$\approx\!21{,}000$-line tables GCC auto-generates from its \texttt{match.pd} rewrite rules, where a curated
+corpus accumulates the specific constant-and-shape combinations that fire each rule and a grammar does not
+economically reproduce them. The remaining gap is thus concentrated, not diffuse, and is corpus-accumulated
+folding breadth, not a limit of the discipline: driven only by an attribute theory, the shared engine
+already exercises most of what a hand-tuned generator reaches. We intend this as a \emph{generality}
+result (that the mechanism, not bespoke code, reaches deep compiler code), not a claim of
+coverage-competitiveness with dedicated compiler generators: this untuned engine does not match them, and
+the RQ2 coverage headline remains the tuned procedural realization's. The engine's standing is not itself a
+development-target artifact: on the held-out \texttt{gcc-}$\coHeldoutVer{}$ it reaches
+\rcEngineOfProcHeldout{} of the procedural generator's coverage there, against \rcEngineOfProc{} on the
+development target.
+
+\subsection{RQ1: Head-to-Head with Grammar-Based Generators}
+\label{sec:eval:rq1}
+
+\paragraph{Setup.} Each of the five subjects is generated for a fixed $20$\,s wall-clock budget over
+$10$ independent seeds (means; ISLa's figures are from its recorded transcript). Validity uses each
+subject's reference oracle: clang for scriptsize-C; Python~3.10's \texttt{csv.reader} and
+\texttt{xml.etree} and \texttt{docutils}~0.18.1 for CSV/XML/reST; \texttt{bsdtar} for tar. Throughput
+and validity differ by orders of magnitude, so we let the effect sizes speak; $k$-path margins are
+narrower, so there we test \tool against Fandango with a two-sided Mann--Whitney $U$ test and the
+Vargha--Delaney $\hat{A}_{12}$ effect size, following the guidance for randomized
+algorithms~\cite{arcuri-briand}.
+
+\paragraph{Measurement basis.} Throughput is estimated valid inputs per second: production rate times the
+oracle-pass fraction. \tool's production is timed over the $20$\,s window after its one-time store build
+($18$--$111$\,ms, mean $28$; folding it in lowers the rate only $78{,}700\!\to\!78{,}600$/s); Fandango's is
+wall-clock over the same budget, startup and grammar load included. Validity is the \emph{fraction} of the
+first $300$ \emph{emitted} outputs (an unbiased prefix, not a filtered sample) that the clang oracle accepts;
+$k$-path is computed on up to $1{,}500$ emitted outputs. As the tools write different output and pay
+different validation costs, we read the margin as order-of-magnitude, not a precise ratio.
+
+\paragraph{Results.} Table~\ref{tab:rq1} reports all five subjects; scriptsize-C
+(declared-before-use + no-redeclaration), featured in both Fandango papers, is the hard case.
+On the sampled scriptsize-C inputs, \tool achieves $100\%$ oracle acceptance at $\approx$$79{,}000$/s,
+about $1{,}150\times$ Fandango's estimated valid-program rate on the same host (ISLa's transcript rate is lower
+still but on different hardware, a reference point, not a same-host ratio). \tool is also more
+\emph{diverse}: $k$-path $34.8\%$ ($34.6$--$34.9$ across seeds) against Fandango's $26.6\%$,
+significant by Mann--Whitney ($\hat{A}_{12}{=}0.99$, $p<3\times10^{-4}$; ISLa's $k$-path is on a
+non-comparable denominator, marked n/c). Its programs average $221$ characters to Fandango's $20$, so
+the speed is not bought with simpler outputs.
+
+\paragraph{The other four subjects.} The pattern holds on CSV, XML, tar, and reStructuredText, once
+each constraint is enforced by construction. On XML, tar, and reStructuredText \tool's $k$-path
+significantly exceeds Fandango's ($40.1\%$, $28.6\%$, $42.7\%$ against $39.3\%$, $26.9\%$, $38.2\%$;
+$\hat{A}_{12}\!\approx\!1.0$, $p<2\!\times\!10^{-4}$); on CSV it is significantly \emph{below}, by a
+negligible $0.6$ points ($34.1\%$ vs.\ $34.7\%$), a loss we report rather than round away. All four
+hold at $98$--$100\%$ validity, two to three orders of magnitude faster than Fandango
+(Table~\ref{tab:rq1}). tar most tests the by-construction claim: its header checksum and size field are
+not handled by our attribute rules, so \tool fills them with a format-specific
+procedural emitter (\S\ref{sec:approach:effort}), as ISLa and Fandango likewise resort to
+non-grammatical extensions. The by-construction result still holds ($100\%$ valid archives at
+$\approx$$24{,}000$/s), but through dedicated emission code, not the attribute mechanism.
+
+\begin{table}[t]
+  \centering\small
+  \caption{RQ1 on the five Fandango subjects: each tool in its best configuration,
+  identical grammar, a $20$\,s budget, $10$ seeds (means). \emph{speed}~=~estimated valid inputs/s;
+  \emph{valid}~=~\% accepted by the reference oracle; \emph{$k$-path}~=~coverage at $k{=}4$;
+  best of each comparable Fandango/\tool pair in bold. The scriptsize-C speed comparison uses
+  \tool's build-excluded emission time and Fandango's startup-inclusive wall time. $^{\dagger}$ISLa's $k$-path uses its own
+  denominator (n/c). Protocol, significance tests, and the build-inclusive cross-check are in
+  the text.}
+  \label{tab:rq1}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{l rrr rrr rrr}
+    \toprule
+    & \multicolumn{3}{c}{ISLa} & \multicolumn{3}{c}{Fandango} & \multicolumn{3}{c}{\tool} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+    Subject & speed & valid & $k$-path$^{\dagger}$ & speed & valid & $k$-path & speed & valid & $k$-path \\
+    \midrule
+    scriptsize-C & 15 & 100 & n/c$^{\dagger}$ & 68 & 94.6 & 26.6 & \textbf{79{,}000} & \textbf{100} & \textbf{34.8} \\
+    CSV  & 2.1 & 100 & n/c$^{\dagger}$ & 540 & 98.0 & \textbf{34.7} & \textbf{68{,}000} & \textbf{100} & 34.1 \\
+    XML  & 2.4 & 100 & n/c$^{\dagger}$ & 278 & 99.6 & 39.3 & \textbf{75{,}000} & \textbf{100} & \textbf{40.1} \\
+    tar  & 0.3 & 100 & n/c$^{\dagger}$ & 11.9 & 100 & 26.9 & \textbf{24{,}000} & 100 & \textbf{28.6} \\
+    reST & 8.2 & 99.5 & n/c$^{\dagger}$ & 374 & 97.8 & 38.2 & \textbf{244{,}000} & \textbf{98.4} & \textbf{42.7} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Constrained-C deep dive: head-to-head under a shared oracle.}
+The five-subject comparison ran each generator through its own harness, so we add a direct head-to-head on
+scriptsize-C under a shared oracle, budget, and host. It stays on scriptsize-C because that is where a
+like-for-like baseline exists: Fandango ships no real-C grammar and ISLa reaches only a few hundred valid
+programs on one, so \tool's real-C generator is evaluated instead on compiler coverage (RQ2) and
+well-defined output (\S\ref{sec:approach:realc}). The protocol hardens the comparison three ways. The
+validity oracle requires \emph{both} \texttt{gcc}~11.4.0 and \texttt{clang} to accept the block wrapped in
+a \texttt{main} (both \texttt{-fsyntax-only -w}), a conservative acceptance test establishing syntactic and
+type correctness, not defined execution; the two compilers agree to within $0.2$\,pp on Fandango's outputs,
+so the stricter oracle is not what separates the tools. \tool's target length is set so its mean output
+matches Fandango's, so the gap cannot be charged to program size, with a size \emph{sweep} to show the
+result is not specific to one length. The budget is \cgenBudget{} rather than seconds, because Fandango's
+valid-output rate \emph{declines} with budget ($68$/s at $20$\,s to \cgenFandTput{}/s at five minutes as
+its population converges), the conservative choice for the baseline; each tool runs single-threaded over
+\cgenTrials{} trials on one core, \tool's rate reservoir-sampled per program (a lower bound).
+
+\paragraph{Results.} Under this hardened, size-matched protocol (means of \cgenTrials{} trials), \tool is
+valid-by-construction, with \cgenAlkiValidRate{} of its programs passing the two-compiler oracle in every
+trial (Wilson $95\%$ CI \cgenAlkiCI{}), against Fandango's \cgenFandValidRate{} (per trial
+\cgenFandValidRange{}), and
+sustains \cgenAlkiTput{} valid programs per second to Fandango's \cgenFandTput{}/s (about \cgenTputRatio{}),
+both at a mean size matched to Fandango's (\cgenAlkiSize{} vs \cgenFandSize{} characters). The gap exceeds
+the $\approx$$1{,}150\times$ of the $20$\,s comparison for two namable reasons: the longer budget lets
+Fandango's rate decline, and here \tool is size-matched, not emitting larger programs. The sweep confirms it
+is not an artifact of one length: across mean sizes from \cgenSweepLoSize{} to \cgenSweepHiSize{} characters
+\tool holds \cgenAlkiValidRate{} validity at \cgenSweepHiTput{}--\cgenSweepLoTput{} valid programs per second.
+
+\begin{rqbox}
+\textbf{RQ1.} Across five grammar subjects \tool reaches $98$--$100\%$ validity at two or more orders
+of magnitude higher throughput than Fandango and ISLa, with higher $k$-path diversity on four of five.
+On scriptsize-C under a hardened, size-matched protocol (two-compiler oracle, \cgenBudget{} budget,
+\cgenTrials{} trials, same host), \tool generates valid C at \cgenAlkiTput{} programs per second to
+Fandango's \cgenFandTput{}/s (about \cgenTputRatio{}) at \cgenAlkiValidRate{} vs \cgenFandValidRate{}
+validity, and holds \cgenAlkiValidRate{} validity across program sizes from \cgenSweepLoSize{} to
+\cgenSweepHiSize{} characters, so the advantage is neither bought with smaller programs nor specific to
+one length.
+\end{rqbox}
+
+\subsection{RQ2: Compiler Coverage Reach}
+\label{sec:eval:gen}
+\label{sec:eval:gen:cov}
+
+Where RQ1 compared constrained-C \emph{generation}, RQ2 turns to how much of a real compiler the
+generated valid programs exercise, using \tool's real-C generator in its performance-tuned form
+(\S\ref{sec:eval:char},~\S\ref{sec:approach:effort}): no seed, no mutation, synthesized attributes over a
+typed store (\S\ref{sec:approach}). The grammar-parametric engine, given only a real-C attribute theory and
+no bespoke code, already reaches $\rcEngineOfProc{}$ of this coverage (\S\ref{sec:eval:realc}), so the reach
+we report is a property of the discipline, not of the hand-tuned code alone.
+
+How much of the compiler its inputs exercise is one extrinsic signal, independent of whether any
+input crashes it. We compile the valid programs of \tool\ and every baseline through one instrumented
+build of gcc~11.4 at \texttt{-O3} and count source lines covered, as a percentage
+of the $279{,}700$-line \emph{non-tool} tree, the full build ($556$ files, $\genCovTotal{}$ lines)
+also contains build-time code generators, coverage internals, and generated instruction tables no input
+can execute, which we exclude. Because \emph{where} coverage lands matters as much as how much, we split
+every number across the three compiler stages: the \emph{front end} (C parser and semantic analysis,
+$4{,}157$ lines), the \emph{middle end} (the GIMPLE/tree/IPA optimizers, $177{,}405$~lines), and the
+\emph{back end} (RTL, register allocation, and x86 code generation, $98{,}138$~lines).
+
+\paragraph{Protocol.} We compare at a fixed program count, $3{,}000$ valid programs per tool, the
+convention common in compiler fuzzing~\cite{rvismith}, and report each tool as the mean of
+\emph{three} independent-seed replicates. Coverage is highly reproducible: the run-to-run standard
+deviation is at most $0.5$ percentage points for any tool and $0.04$ for \tool, so a single aggregate is
+representative. This fixed-count comparison excludes generation and compilation time. We compare on
+\emph{valid} programs only (accepted by \texttt{gcc-11 -fsyntax-only}), so no
+tool is credited for compiler code its invalid inputs happen to touch through error recovery. ISLa is
+generation-bottlenecked well below this count (about one program per second on a full-C grammar, and few
+survive the validity filter), so we report it at the $844$-program plateau it reaches. Tools fall in two
+families: \emph{generative} ones build programs from scratch (\tool, YARPGen, ISLa), \emph{seed-mutation}
+ones mutate a corpus (Kitten, MetaMut); the raw seed corpus itself is an observed reference, not a tool.
+
+\paragraph{Coverage relative to the seed corpus.} The raw seed corpus, compiled
+as-is, reaches $57.5\%$, more than \emph{any} fuzzer in our runs, an observed reference rather than a
+proven upper bound (a mutated program can in principle reach code its seed did not). At the matched
+$3{,}000$-program count MetaMut ($53.4\%$) edges the same seeds replayed unmutated ($53.1\%$) by $0.3$
+points, their covered-line sets coinciding stage by stage (Jaccard $0.93$--$0.96$); Kitten reaches
+$51.6\%$.
+
+\paragraph{Results: from-scratch generation comes close to the seed mutators, stage by stage.}
+\emph{Seedless} \tool, no seed, no mutation, reaches $50.2\%$ (mean of three independent-seed
+runs, s.d.\ $0.04$), far ahead of the other generative tools (YARPGen $39.3\%$; ISLa $33.1\%$, barely
+above the $\approx\!30\%$ a single compile reaches; Fandango's population search did not converge to a
+usable full-C corpus, so we exclude it). It lands within $3.2$ points of MetaMut ($53.4\%$) while using
+\emph{none} of its corpus, and the per-stage split accounts for the difference. In the
+\emph{back end}, seedless \tool\ covers $58{,}470\!\pm\!37$ lines, comparable to MetaMut
+($58{,}728\!\pm\!558$) and the seed corpus ($57{,}853$): the $258$-line gap is within the run-to-run
+spread, though three replicates do not prove equivalence. Equal counts need not be the same lines, so we
+also intersected the covered-line \emph{sets}, keyed source-aware by (source file, line) so that lines
+from different source files cannot collide and a line covered through several objects counts once
+(extraction code released, \S\ref{sec:eval:setup}; a fresh $2{,}000$-valid-program run per tool). The
+relation is directional near-containment: $97.6\%$ of \tool's back-end lines are also MetaMut's, while
+\tool\ reaches $76.4\%$ of MetaMut's (Jaccard $0.75$); the same asymmetry holds in the middle
+($94.4\%$ contained, Jaccard $0.73$) and front ($93.9\%$, $0.56$), MetaMut's set larger throughout. A
+coarser object-level key gives the same qualitative picture ($97.1\%$ back-end containment), so the
+near-containment is not an artifact of the key. The generator varies types, constants, loop
+shapes, conversions, and calls, so this comparison does not isolate the contribution of each choice
+(\S\ref{sec:example:realc}). The total $8{,}879$-line gap to MetaMut is $96\%$ \emph{middle end}
+($8{,}510$ lines), with the back and front ends negligible and MetaMut's exclusive lines likewise
+concentrated there, a residual we trace below.
+
+
+
+\emph{Structure-seeded} \tool\ keeps a real program's declaration and control-flow shape as a skeleton, drawn from the \emph{same} corpus the mutators seed on, and synthesizes \emph{every} expression
+in it (\S\ref{sec:example:realc}), reusing none of the seed's own expression code. It reaches
+$48.5\%$, now \emph{below} seedless: the per-program diversity that lifts seedless fills open program
+space freely, whereas the structure mode must fit its generated content into a fixed shape's slots.
+Its contribution is therefore not higher coverage but a demonstration that \tool\ fills a real
+program's shape with freshly generated, type-correct expressions.
+
+We extract coverage two ways. Headline percentages and per-stage counts use \texttt{gcov~-n} (executable
+lines out of each file's total, summed to the $279{,}700$ denominator, meaned over three runs); overlap
+uses \texttt{gcov~-t} and keys the resulting sets \emph{source-aware}, by (source file, line), collapsing
+the per-object header-line duplicates a raw dump inlines so each covered source line counts once. Overlap
+is thus reported as source-aware set fractions applied identically to every tool, never as a percentage of
+$279{,}700$; the extraction driver and per-tool sets are released.
+
+We traced the middle-end residual per gcc file. Part is a liveness effect: \texttt{tree-complex.c} gets
+$816$ lines from a real corpus but far fewer from a generator whose \texttt{\_Complex} results are
+dead-code-eliminated before the pass (a volatile sink partly recovers it). The rest is constant folding and
+pattern simplification (\texttt{fold-const}, \texttt{gimple-match}), whose value-specific rewrites fire on
+the constant-and-shape combinations a curated corpus accumulates: the same \texttt{match.pd} residual
+\S\ref{sec:eval:realc} localizes.
+
+Classifying gcc's $27{,}804$ portable C tests by feature, $82\%$ use only constructs \tool\ generates,
+$14\%$ use features we added, and $\approx\!4\%$ (inline assembly) lie outside the grammar (clang
+$72/22/6\%$), a construct-coverage bound, not a guarantee each test is generable.
+
+\paragraph{Equal-time, and what drives coverage.} Because validity differs sharply across tools, we also
+compared under equal \emph{wall-clock} ($20$ min/tool on one core, generation and compilation both on the
+clock). Among the from-scratch generators the ranking \emph{widens}: seedless \tool\ covers $281$k source
+lines to YARPGen's $268$k, having compiled $154$k valid programs to YARPGen's $52$k; its faster,
+$100\%$-valid generation is not wasted. MetaMut reaches more ($394$k) but \emph{exhausts} its
+$15$k-program corpus ($11$k compile cleanly) and cannot scale, whereas the generators never run out;
+equal-time thus \emph{quantifies} the curated-corpus advantage the fixed-count view normalizes.
+
+\paragraph{Does selecting what to compile help?} Compilation, not generation, is the bottleneck
+($\sim\!10^5$ valid programs/s generated, $\sim\!10^2$ compiled/s), so under a compile budget one could
+choose \emph{which} to compile. From a $200{,}000$-program pool, a diversity-ordered subset (ranked by a
+cheap static construct signature, no compiler feedback) versus a random subset of the same size changes
+coverage by under $0.3$ points either way. Selection ordering does not help: coverage is governed by the
+generator's construct \emph{families}, not by which already-diverse outputs are compiled.
+
+\paragraph{Held-out compiler: evidence against a development-target artifact.} Because the generator
+was coverage-developed against gcc~11.4, its coverage \emph{there} could in principle be overfit to that
+build. We test this on a \emph{held-out} compiler the generator was never tuned against: a fresh
+coverage-instrumented \texttt{gcc-}$\coHeldoutVer{}$. Each compiler has its own line denominator, so we
+compare \emph{within-compiler tool standing} (source-aware covered lines), not absolute percentages: an
+overfit result would show \tool's standing relative to the baselines \emph{collapse} on the unseen
+compiler. It does not. The ranking MetaMut${}>{}$\tool${}>{}$YARPGen is preserved, and the ratios barely
+move: \tool\ reaches $\coDevAM{}$ of MetaMut's lines on the development target and $\coHoAM{}$ on the
+held-out compiler, and $\coDevAY{}{\to}\coHoAY{}$ times YARPGen's (the back-end lead over YARPGen likewise
+persists). A single held-out version is evidence against a tuned-build artifact on this generation of
+gcc, not a guarantee the standing holds on every compiler; within that scope the coverage standing
+reflects the generator rather than the development target.
+
+\begin{rqbox}
+\textbf{RQ2.} Compiling $3{,}000$ valid programs per tool through instrumented gcc~11.4 (\texttt{-O3},
+non-tool lines, mean of three runs), \emph{seedless} \tool\ reaches $50.2\%$ coverage with no seed and
+no mutation, far ahead of the other from-scratch generators (YARPGen $39.3\%$, ISLa $33.1\%$) and within
+$3.2$ points of the seed-mutator MetaMut ($53.4\%$). The back ends nearly coincide ($97\%$ of \tool's
+back-end lines are also MetaMut's); the residual gap is almost entirely middle-end optimizer breadth,
+concentrated in constant folding. The \emph{structure-seeded} mode reaches $48.5\%$.
+\end{rqbox}
+
+\begin{bugfinding}
+\subsection{RQ4: Constructive Reach of Crash-Triggering Structure}
+\label{sec:eval:gen:bugs}
+
+\paragraph{A real-C grammar.} Bug-finding needs a grammar rich enough to express crash-triggering
+programs, well beyond a minimal integer-only language. We give \tool a real-C grammar: the C type system
+(integer and floating types), typed expressions, control flow, arrays, \emph{pointers}, \emph{structs
+and unions}, inter-function calls, vectorizable loops, and library builtins, together with
+crash-prone construct families (vector types, exotic nested declarators, by-value VLA parameters,
+out-of-range builtin arguments, unroll pragmas). The same synthesized-attribute discipline now tracks
+a real-C \emph{type environment}: an expression draws only in-scope, type-correct variables, each
+declared before use and not redeclared, so each program's \emph{structure} is a valid C translation
+unit by construction. The embedded crash constructs are the exception by design: an adversarial value
+(say an oversized \texttt{vector\_size}) may be rejected at the front end, a property of that value,
+not of the surrounding program.
+
+\paragraph{Validity is the mechanism.} Valid-by-construction is what lets these programs reach the
+optimizer at all: composing the same expressions and statements \emph{without} scope and type tracking
+yields only $\genValidVbcOff{}$ valid programs, against $\genValidVbcOn{}$ with it
+($\genCampaignN{}$ sampled). The ablation (\S\ref{sec:eval:abl}) isolates this gap to the attribute
+discipline, not the DAG or store, without claiming it is the only route to validity.
+
+\paragraph{Results.} We run generation under the same common classification pipeline as the
+baseline comparison (\S\ref{sec:eval:setup}): pinned gcc-11.4 and clang-15 at $-$O0 through $-$Os,
+crashes deduplicated by their top two stack frames, resource-exhaustion excluded. Over the enriched
+real-C grammar, with no seed and no mutation, generation reaches \genNamed{} named gcc ICE routines
+plus the generic gcc segfault, and one clang ICE. \GenCross{} of the
+routines (\texttt{make\_ssa\_name\_fn}, \texttt{fold\_convert\_loc}, \texttt{handle\_argspec\_attribute})
+are triggered by \emph{structure} the generator builds, a nested declarator, a recursive vector return
+type, an access attribute; the rest by size and width values (Table~\ref{tab:gen}). The structural
+routines are the telling ones: no literal edit can add a declarator, recursive vector type, or
+attribute to a program that lacks it, so they are reached only by \emph{constructing} the structure,
+as from-scratch generation does, or from a seed that already contains it.
+
+\paragraph{Against the mutational baselines.} Absolute routine counts say little without a
+reference, so we place seedless generation against the three mutational compiler fuzzers under one
+protocol: three independent-seed matched campaigns per tool, every crash reclassified through the
+common pipeline above. Per matched campaign, generation reaches
+$\genMatchedMean{}$ distinct genuine gcc signatures, \emph{at or above} the strongest seed-based
+mutator (Kitten $\crashKittenMean{}$, MetaMut $\crashMetaMutMean{}$, GrayC $\crashGrayCMean{}$),
+using no seed. Generation is deterministic in \emph{which} signatures it reaches: the three reps draw
+different programs but return the same $\genMatchedUnion{}$ signatures, so its union equals its
+per-campaign count, whereas the mutators' unions are larger (Kitten $\crashKitten{}$, MetaMut
+$\crashMetaMut{}$, GrayC $\crashGrayC{}$). So the generator matches the best mutator's mean
+per-campaign count with no seed, while the mutators reach more distinct signatures across their
+three campaigns.
+
+\paragraph{At scale.} This determinism is not a small-budget artifact. Two independent-seed
+\genLongHours{}-hour campaigns on the enriched grammar, \genLongProgs{} programs across
+\genLongHosts{} hosts with disjoint seeds, each reach exactly the \genLongGcc{} gcc signatures and
+\genLongClang{} clang signature of the matched campaigns, and their union adds none beyond that set:
+nearly two million programs per host surface no routine the matched budget missed. We read this as an
+observation for this grammar, these seeds, the oracle, and budget, the longer runs produced more
+instances but no new signatures.
+
+
+\paragraph{Reach, not yet discovery.} The construct families were drawn from known crash routines, so
+reaching them shows bottom-up generation \emph{constructs} the triggering structures rather than needing
+a seed to supply them; it does not establish new-defect discovery, which \S\ref{sec:eval:wild} takes up.
+The two extrinsic signals separate cleanly: coverage is carried by the grammar's \emph{well-formed}
+constructs and rises monotonically as we broaden them, whereas crashes are carried by a \emph{fixed},
+small adversarial set, so the same broadening adds no signature, the construct additions that lifted
+seedless coverage several points (\S\ref{sec:eval:gen:cov}) left the reached-signature set unchanged. Broader adversarial families and coverage-guided generation are possible next steps; these runs do not
+establish which change would discover new signatures.
+
+\begin{table}[t]
+  \centering\small
+  \caption{Extrinsic comparison (RQ3 coverage, RQ4 crash reach): \tool's two generational modes against every baseline on both
+  extrinsic signals. ``cov.'' is final line coverage of gcc-11.4's non-tool tree
+  (Fig.~\ref{fig:cov}; n/c~= not placed on that axis). ``sigs/camp.'' is distinct genuine gcc ICE
+  signatures per matched campaign (mean of three) under one common pipeline (pinned gcc-11.4/clang-15,
+  $-$O0--$-$Os, top-two-frame dedup, resource-exhaustion excluded); ``union'' pools the three reps.
+  Seedless generation leads the generative tools on coverage and matches the strongest seed-based
+  mutator's per-campaign crash count \emph{with no seed}; the structure-seeded mode fills real program
+  shapes with generated expressions (\S\ref{sec:example:realc}). The
+  grammar's construct families are drawn from known crashes; the pure grammar fuzzers find no ICE.}
+  \label{tab:gen}
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{llccc}
+    \toprule
+    tool & seed & cov.\ (\%) & sigs/camp. & union \\
+    \midrule
+    \tool-seedless \emph{(gen.)}  & none    & $50.2$ & \textbf{\genMatchedMean{}} & \genMatchedUnion{} \\
+    \tool-skeleton \emph{(gen.)}  & struct. & $48.5$ & ---                        & ---               \\
+    \midrule
+    Kitten~\cite{kitten}          & corpus  & $51.6$ & \crashKittenMean{}  & \crashKitten{} \\
+    MetaMut~\cite{metamut}        & corpus  & $53.4$ & \crashMetaMutMean{} & \crashMetaMut{} \\
+    GrayC~\cite{grayc}            & corpus  & n/c    & \crashGrayCMean{}   & \crashGrayC{} \\
+    \midrule
+    YARPGen~\cite{yarpgen}        & grammar & $39.3$ & $0$ & $0$ \\
+    ISLa~\cite{isla}              & grammar & $33.1$ & $0$ & $0$ \\
+    Fandango~\cite{fandango}      & grammar & n/c    & $0$ & $0$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{rqbox}
+\textbf{RQ4.} The same valid-by-construction discipline, realized over a real-C grammar, finds
+compiler bugs with no seed and no mutation: it generates \emph{complex, valid} C programs
+($\genValidVbcOn{}$ valid, versus $\genValidVbcOff{}$ without the validity discipline) that reach
+\genNamed{} named gcc ICE routines, \genCross{} of them triggered by structure a literal edit cannot
+introduce. Per matched campaign it reaches as many distinct genuine gcc signatures as the strongest
+seed-based mutator ($\genMatchedMean{}$ versus Kitten's $\crashKittenMean{}$), using no seed; the
+mutators reach larger unions across the three campaigns. The construct families were drawn from known
+crash routines, so this demonstrates constructive \emph{reach} rather than new-defect discovery.
+\end{rqbox}
+
+\subsection{RQ5: In-the-Wild Bug-Finding and Differential Wrong-Code}
+\label{sec:eval:wild}
+
+RQ4 is \emph{controlled} on a pinned target: \tool fuzzes gcc~11.4 under one oracle, so the crash
+counts measure relative bug-finding power, not reportability. Whether these crashes survive to a
+newer compiler, and whether from-scratch generation finds any \emph{new} defect under the conditions
+that let real fuzzers do so, are separate questions, and we take them in turn.
+
+\paragraph{Survival past the pinned release.} We recompile one reproducer for each of the \genNamed{}
+routines generation reaches (Table~\ref{tab:gen}) on gcc~12, one release past the pinned target, at
+the optimization level each was found at. On gcc~11 all six ICE, and each program with its
+adversarial value replaced by a benign one of the same kind compiles cleanly, so the generated
+construct, not an artifact, causes the crash. Three of the six still ICE gcc~12
+(\texttt{tree\_to\_shwi} and \texttt{tree\_to\_uhwi} at $-$O0, \texttt{make\_ssa\_name\_fn} at
+$-$O2); the other three (\texttt{handle\_argspec\_attribute}, \texttt{fold\_convert\_loc},
+\texttt{force\_constant\_size}) no longer reproduce, which we report as observations, not confirmed
+fixes. That half survive the jump shows the generator reaches live, not only historical, failure
+modes.
+
+\paragraph{New-defect hunt on the development trunk.} Reaching live crashes is necessary but not
+sufficient for \emph{new}-defect discovery, so we carry the hunt to the current development trunk
+under a crash oracle stronger than a release build's. The configuration is essential here: release compilers
+compile out the internal consistency checks where most ICEs live, so a release build catches only
+hard segfaults, whereas assertion failures (the single largest crash category for mutation-based
+compiler fuzzers on these targets~\cite{issuemut}) surface only in assertion- or checking-enabled
+builds. We build gcc~17 trunk with \texttt{-{}-enable-checking} and clang~20 trunk with assertions,
+and run three from-scratch arms (no seed, no mutation). On gcc~17 trunk, \wildGccProgs{} generated
+programs reach exactly one signature, \wildTrunkSig{}, which we minimize to a one-line reproducer: an
+unroll-pragma count of $2^{63}$ overflows the signed \texttt{HOST\_WIDE\_INT} that the range check
+reads \emph{before} testing that the value fits. It is live on today's trunk, but it also ICEs
+gcc~12 and sits in a path already known to be fragile (the overflow-before-fit-check family of
+PR112795), so we treat it as a live \emph{long-standing} crash, not a new defect. On clang~20 trunk,
+\wildClangProgs{} programs produce \emph{zero} genuine assertion failures. This arm exercised clang's
+optimizer for the first time: \tool's enriched generator had emitted GCC-only constructs (nested
+functions, \texttt{\_\_builtin\_shuffle}, \texttt{\_Decimal}) that clang rejects at parse, so its
+optimizer was never reached; a dialect adapter restricts the \emph{same} grammar to a clang-accepted
+construct set ($99\%$ compile rate) without changing the generation discipline. A third,
+\emph{differential} arm targets wrong-code (miscompilation) directly. It generates \wcProgs{}
+programs over a multi-width integer sublanguage, \texttt{char}/\texttt{short}/\texttt{int}/\texttt{long}
+and their unsigned forms with the usual promotions and conversions, made undefined-behavior-free by
+construction through a synthesized range attribute that proves each operation stays in range (so,
+unlike a narrower unsigned-only arm, it exercises \emph{signed} multi-width arithmetic, among the
+richest wrong-code sources). A UB-free deterministic program must produce one checksum at every
+optimization level of every compiler, so any divergence across \wcCompilers{} at $-$O0--$-$Os is a
+miscompilation. The oracle is \emph{validated}, not assumed blind: on a positive-control corpus of
+\wcControls{} documented real miscompilations (LLVM\,\#215533, \#249352, and \#250400) it fires on
+our own binaries, and the generator's UB-freedom is checked by UBSan over \wcUbScan{} programs (zero
+undefined behavior). Over \wcProgs{} programs in \wcHours{} hours it finds \wcDiv{} divergences; an
+independent co-baseline, YARPGen~\cite{yarpgen} under the same oracle (\wcYarpProgs{} loop-heavy
+programs), likewise finds \wcDiv{}. We read this as a \emph{validated-oracle null}: the oracle
+demonstrably catches real miscompiles and the generator is demonstrably UB-free at scale, so zero
+divergences is evidence about these trunk compilers under this construct scope and budget, not an
+artifact of a blind oracle. It remains budget-gated and scoped to integer arithmetic (no pointers,
+floating point, or aliasing), so it does not convert reach into wrong-code discovery.
+
+\paragraph{A negative result, and its scope.} Under this configuration (an assertion/checking
+oracle stronger than a release build's, the correct and, for clang, newly reachable targets, and
+from-scratch generation), we observe one live but long-standing crash and no new defect. The result
+is bounded by what we tested, and we are careful about what it does and does not establish. It makes
+three common explanations \emph{less likely} without excluding them: the oracle was not compiled out
+(assertions and checking were on), the targets are not bug-free (mutation-based fuzzers report dozens
+of bugs on them~\cite{issuemut, metamut}), and clang's optimizer was reached (it compiled
+\wildClangProgs{} well-formed programs). Other explanations remain open, and we do not claim to rule
+them out: our crash budget (tens of thousands of programs per arm) is far smaller than the millions
+of inputs those mutation campaigns consume; our construct families and their value distributions are
+narrower than a diverse real-world seed corpus; and the generator is less mature. The reading we draw,
+consistent with the RQ4 mechanism rather than proven by this study, is that a from-scratch generator
+whose crashes come from a fixed, small adversarial-construct set saturates on that set, whereas
+mutation over a diverse corpus keeps drifting onto new signatures, a difference in input
+distribution that the budget and maturity gaps leave as a plausible, not an established, cause. The
+differential arm is a bug-finding route \emph{not} reverse-engineered from known crash routines; over
+multi-width integer arithmetic under a \emph{validated} oracle it returned a null result (\wcProgs{}
+programs, \wcDiv{} output divergences, corroborated by a YARPGen co-baseline) that, at this budget and
+construct scope, did not convert reach into discovery.
+
+\begin{rqbox}
+\textbf{RQ5.} Carried to the current development trunk under assertion/checking-enabled builds (a
+crash oracle stronger than a release build's), and, after a dialect fix, to clang's optimizer for
+the first time, from-scratch generation surfaces one live but \emph{long-standing} ICE (\wildTrunkSig{},
+present since gcc~12) and \emph{no new defect} across \wildGccProgs{} gcc and \wildClangProgs{} clang
+programs; a differential arm over multi-width integer arithmetic under a \emph{validated} oracle
+(\wcProgs{} programs, co-baselined against YARPGen) finds \wcDiv{} output divergences, a
+validated-oracle null rather than a precision claim. We scope the result to the tested oracles, targets, construct families, and
+budgets: it makes detector, target, and reachability explanations less likely but does not exclude
+budget, input-distribution, or maturity explanations, so we read it as consistent with the RQ4
+saturation rather than as a limit intrinsic to the method.
+\end{rqbox}
+
+\end{bugfinding}
+
+\subsection{RQ3: Ablation}
+\label{sec:eval:abl}
+
+We ablate \tool's mechanisms, each on the signal it targets.
+
+\paragraph{What the ablation isolates.} We vary two axes: generation \emph{direction} (bottom-up vs
+top-down) and whether the generator \emph{tracks the environment} scope imposes (on/off). We measure raw
+validity against program length over the scriptsize-C grammar (tens of thousands of samples per cell, mean
+of \abValidSeeds{} seeds). All four cells run directly; the fourth, environment-aware top-down, is a
+controlled recursive-descent generator threading a \emph{symbol table}, valid by construction with no solver
+or backtracking. Both environment-tracking cells hold \abTdScoped{} validity at every length (the top-down
+one cross-checked against clang on \abTdScopedClang{} programs), while both untracked cells collapse from
+under half valid at $10$ characters to $\sim\!0$ beyond $60$. So on \emph{this} constraint it is tracking
+the environment, not the direction, that holds validity, as expected: scriptsize-C's scope is an
+\emph{inherited} constraint, threading context downward, exactly what a symbol table carries. The
+discipline's harder obligations are \emph{synthesized} (properties of the composed whole computed upward,
+for which a symbol table has no analogue), and there the bottom-up discipline adds two things: it discharges
+synthesized obligations by construction (next paragraph), and it stores each fragment's validity as a
+synthesized summary, so fragments \emph{reuse} across inputs (Table~\ref{tab:rq3}).
+
+\paragraph{A synthesized obligation a symbol table cannot discharge without search.} \emph{Value-range} (the
+summary keeping signed arithmetic overflow-free) is synthesized: whether $e_1\mathbin{op}e_2$ overflows is a
+property of its operands' ranges, not the context. We test this on signed-\texttt{int} $\{+,-,*\}$
+arithmetic, where signed overflow is the only UB, by an independent oracle
+(\texttt{clang -fsanitize=undefined}; \abRangeN{} programs/cell, \abRangeSeeds{} seeds, depths
+$1$--\abRangeDepth{}). Bottom-up synthesis (compose only when the result interval stays in range) is
+\abRangeBU{} UB-free at every depth. A top-down generator with the \emph{same} symbol table but inherited
+context only collapses as expressions deepen (\abRangeTdMid{} at depth~$4$, \abRangeTdLo{} at
+depth~\abRangeDepth{}); restoring validity by bounded per-node regeneration costs
+\abRangeAttLo{}$\to$\abRangeAttHi{} attempts per program. A \emph{constructive} range-aware top-down policy,
+propagating a target range downward through range-restricted productions, is search-free and also stays
+valid (\abRangeCtorBU{}). We thus do \emph{not} claim direction is necessary in general: the claim is that
+for this synthesized obligation bottom-up discharges it by construction, whereas the top-down policies we
+measured either forfeit validity or add per-node search, and the one search-free alternative must
+hand-author range-restricted productions. (Liveness a top-down emitter can satisfy by routing each value to
+a sink; tar's checksum and CSV's arity are two more synthesized cases, \S\ref{sec:approach:effort}.)
+
+\paragraph{Validity on complex real C.} The same \emph{mechanism} carries to the richer real-C generator of
+RQ2: generating complex real C \emph{with} the attribute discipline yields $\genValidVbcOn{}$ valid
+($\genCampaignN{}$ sampled); \emph{without} it (not enforcing declare-before-use or type-correctness),
+$\genValidVbcOff{}$ do, enforced by construction with no solver or repair.
+
+\paragraph{Throughput, and what reuse contributes.} We report throughput as an observed comparison
+between implementations, not a claim that the bottom-up direction is fast \emph{per se}: the
+environment-aware top-down generator is itself fast ($\abTdScopedTput{}$ valid programs/s), and naive
+top-down is slow in \emph{valid} programs mainly because most of its output is invalid ($\abTdReal{}$
+beyond $45$ characters). The bottom-up discipline's distinctive contribution is \emph{reuse}, which we
+ablate directly: at the same target length and construction procedure, building the component pool
+once and sampling fragments across programs runs $\abReuseRatio{}$ faster than regenerating each fresh
+($\abReuseOn{}$ vs $\abReuseOff{}$ programs/s, three-seed mean; the arms are not output-identical,
+since a finite pool shifts fragment-repetition statistics). This isolates one contributor to
+throughput, not the full RQ1 margin, which also reflects the baselines' per-input solving or search; it
+is the mechanism behind the representation and storage rows of Table~\ref{tab:rq3}.
+
+\begin{table}[t]
+  \centering\small
+  \caption{RQ3 ablation of \tool's representation and efficiency mechanisms (leave-one-out).
+  \rcell{Red}${}={}$a metric that \emph{regresses} when the mechanism is removed, justifying it; a dash
+  (`--') marks a metric the mechanism does not target. The reference row is \emph{not one run}: its five
+  columns are five separate measurements (the $k$-path and generation rate from the scriptsize-C
+  generator, the store rate, pool, and disk from the representation and storage microbenchmarks at
+  $10^6$ components; see \S\ref{sec:approach:effort}), each the baseline its own leave-one-out row removes a
+  mechanism from.}
+  \label{tab:rq3}
+  \centering
+  \footnotesize\setlength{\tabcolsep}{5pt}
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    & \makecell{$k$-path\\(\%)} & \makecell{Gen\\(k/s)}
+    & \makecell{Store\\(M/s)} & \makecell{Pool\\(MB)} & \makecell{Disk\\(MB)} \\
+    \midrule
+    reference                 & $34.8$ & $78.8$ & $1.86$ & $8.0$ & $8.0$ \\
+    \midrule
+    $-$ interleaved emission  & \rcell{$25.4$} & $203$ & -- & -- & -- \\
+    $-$ extension $+$ sharing  & -- & -- & -- & \rcell{$178$} & -- \\
+    $-$ flat store             & -- & -- & \rcell{$1.30$} & -- & \rcell{$26.3$} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Extension and sharing (memory).} Growing inputs by extension with structural sharing, rather
+than materializing each (Table~\ref{tab:rq3}), shrinks the resident pool $\ablExtension{}$ ($8.0$ vs.\
+$178$\,MB at $10^6$ inputs); the win is structural ($O(n)$ extension DAG vs.\ $O(n{\cdot}\text{len})$
+flattened), so it \emph{grows} with scale (\ablExtScale{}). It comes from sharing each input's
+extended-from \emph{prefix}; deduplicating whole subtrees recovers almost nothing (\ablHashcons{}). The
+flat node store ($8$ bytes/node, $1.86$M inputs/s) keeps memory small and supports out-of-core operation,
+an efficient backend, not a requirement.
+
+\paragraph{Emission interleaving (diversity).} A flat emitter placing all declarations first never produces
+the declaration-then-use adjacencies many $k$-paths require and plateaus near $25.4\%$ (\abKpathFlatBand{}
+across \abKpathSeeds{} seeds); interleaving initialized declarations with statements at every scope lifts
+$k$-path to \tool's $34.8\%$ (above Fandango's $26.6\%$). The flat emitter is \emph{budget-invariant}
+(identical from $100$ to $4{,}000$ programs), whereas pool tuning adds \emph{zero} points once
+saturated, so the emitter, not pool tuning, moves $k$-path coverage.
+
+\begin{rqbox}
+\textbf{RQ3.} For an \emph{inherited} constraint (scriptsize-C scope), a symbol table suffices and that
+is its ceiling: both scope-tracking cells stay at $\abTdScoped{}$ validity at every length while both
+untracked cells collapse to $\sim\!0\%$ by $60$ characters. For a \emph{synthesized} obligation
+(UB-freedom via value-range) the bottom-up \emph{mechanism} discharges it by construction: bottom-up is
+\abRangeBU{} at every depth, whereas a same-symbol-table top-down generator with inherited context only
+falls to \abRangeTdLo{} by depth~\abRangeDepth{} (emit-without-guarantee), or needs
+\abRangeAttLo{}$\to$\abRangeAttHi{} regeneration attempts per program (bounded regeneration); a
+constructive range-aware top-down policy stays valid (\abRangeCtorBU{}) but must be authored by hand. We
+scope the claim to these measured policies, not to a necessity of direction in general. Beyond validity, the bottom-up discipline adds fragment \emph{reuse}, worth $\abReuseRatio{}$ throughput
+at matched length; \emph{extension with sharing} shrinks the pool $\ablExtension{}$ (growing with scale,
+\ablExtScale{}), and \emph{emission interleaving} lifts $k$-path from $25.4\%$ to $34.8\%$.
+\end{rqbox}
+
+\subsection{Threats to Validity}
+\label{sec:eval:threats}
+
+\paragraph{Internal.} We reuse Fandango's own harness and oracle to avoid
+re-implementation bias in RQ1. Fandango's \texttt{compute\_coverage} is a count ratio over possibly
+non-identical symbol objects, so we read it only as a same-grammar comparison between
+\tool and Fandango and do not place ISLa's self-reported value on the same axis.
+
+\begin{bugfinding}
+\paragraph{Construct grammar and new-defect scope.} RQ4's result is bounded by how its construct
+grammar was built: the crash-prone families were drawn from known crashing seeds, so reproducing
+their routines measures constructive \emph{reach} over a known bug class, not discovery of unknown
+defects. We state this in RQ4 and claim no more; the campaign surfaced no previously-unknown routine,
+but this does not establish what changes would be needed to find new bugs (\S\ref{sec:eval:wild}). The RQ5 trunk result is
+likewise a \emph{scoped} negative: it is bounded by our oracles, targets, construct families, and
+crash budget (tens of thousands of programs per arm, far below the millions of inputs the mutation
+campaigns we cite consume), so it does not establish that the bug-finding gap is intrinsic to the
+method rather than a consequence of budget, input distribution, or generator maturity. A coverage gain does
+not imply a bug-set gain: the two signals are carried by different construct classes, so broadening
+the well-formed grammar raises coverage without reaching new crash signatures
+(\S\ref{sec:eval:gen:bugs}). RQ4's generator is
+also a \emph{distinct} realization of the bottom-up valid-by-construction discipline for real C, not
+the scriptsize-C generator or the separate DAG representation experiment; the shared claim concerns
+the generation discipline.
+\end{bugfinding}
+
+\paragraph{External.} RQ1 uses the five Fandango subjects, so results may not generalize to other
+formats. RQ2's absolute coverage is on one compiler (gcc~11.4) whose feedback enriched the generator, so
+those numbers measure reach on the development target; a held-out gcc~$\coHeldoutVer{}$ shows the
+\emph{relative} standing against the baselines is preserved, but we have not tested other architectures.
+Fixed-count coverage is not equal-time bug-finding; compiler acceptance does not establish defined
+execution, and no comparative bug-finding campaign is reported.
+
+\begin{bugfinding}
+\paragraph{The complementary comparison (Discussion).} The matched ingest-vs-mutation comparison
+(\S\ref{sec:discussion}) is secondary, with two threats. \emph{Budget}: at the matched $2$\,h budget
+ISLa and Fandango generated $257$k and $231$k valid programs with zero attributed crashes while the
+mutators tested hundreds of thousands of mutants and did find ICEs, so the comparison is against
+tools demonstrably finding bugs; \tool's \crashCampaign{} per campaign is not a count lead (pooled,
+the mutators total more), so the claim is the routine class it alone reaches. \emph{Variance}: every
+tool runs \crashMatchedReps{} matched reruns, and the width/size exclusivity holds across them and
+the extended runs (MetaMut $11$\,h, Kitten to corpus exhaustion), so it is not a single-run artifact.
+RQ1 (ten seeds, rank-sum test on $k$-path) and the ablation ($5$ runs) are likewise repeated.
+
+\paragraph{Construct.} We count only attribution-controlled, deduplicated crashes
+and exclude the won't-fix deep-recursion and resource-exhaustion classes, so counts
+reflect distinct crash \emph{signatures} rather than raw crash events; because we
+deduplicate by the top two stack frames, a signature is not guaranteed to be a
+distinct root cause, so we report signature counts and rest the claim on the
+uniquely reached routine class, not on a count of defects. Reportability on
+\emph{current} releases is measured only by the preliminary RQ5 check
+(\S\ref{sec:eval:wild}), not claimed at scale.
+\end{bugfinding}

@@ -1,0 +1,17 @@
+{
+  "tool": "alki",
+  "N_compile": 3000,
+  "pool": 200000,
+  "distinct_signatures": 3795,
+  "gen_secs": 56.4,
+  "random": {
+    "valid": 3000,
+    "covered": 263271
+  },
+  "diverse": {
+    "valid": 3000,
+    "covered": 262594
+  },
+  "delta_lines": -677,
+  "delta_pct": -0.26
+}

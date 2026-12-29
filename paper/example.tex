@@ -1,0 +1,127 @@
+% ============================================================================
+%  Illustrative example: bottom-up generation and structure-seeded expressions.
+% ============================================================================
+\section{Overview and Illustrative Example}
+\label{sec:example}
+
+We illustrate \tool with \emph{scriptsize-C}, a small imperative C subset used in
+the Fandango and ISLa evaluations~\cite{fandango,isla}. Its grammar describes the
+syntax, while two additional constraints govern variable names: each use must follow a
+declaration in an enclosing scope (C1), and a variable may not be declared twice in the
+same scope (C2). Figure~\ref{fig:ssc} shows how \tool tracks these constraints as it
+builds fragments. We then describe how the same discipline generates C programs and
+expressions for compiler testing.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[c]{0.42\linewidth}
+\centering
+{\footnotesize (a) attribute synthesis}\\[3pt]
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  >={Stealth[length=4pt]},
+  nd/.style={draw,rounded corners=2pt,inner sep=2.5pt,align=center,font=\scriptsize\ttfamily},
+  up/.style={->,shorten >=1pt,gray!55},
+  atn/.style={font=\tiny,color=blue!70!black}]
+  % leaves
+  \node[nd] (zero)at (0,0.95) {0\\[-1pt] {\color{blue!70!black}\tiny $f{=}\emptyset$}};
+  \node[nd] (a)   at (3.1,0)  {a\\[-1pt] {\color{blue!70!black}\tiny $f{=}\{a\}$}};
+  \node[nd] (one) at (4.6,0)  {1\\[-1pt] {\color{blue!70!black}\tiny $f{=}\emptyset$}};
+  % level 1: expr (right subtree)
+  \node[nd] (expr) at (3.85,1.35) {(a)+(1)\\[-1pt] {\color{blue!70!black}\tiny $f{=}\{a\}$}};
+  % level 2: declaration (left, comes first) and statement (right)
+  \node[nd] (decl) at (0,2.25) {int a=0;\\[-1pt] {\color{blue!70!black}\tiny $d{=}\{a\},\,f{=}\emptyset$}};
+  \node[nd] (stmt) at (3.85,2.7) {(a)+(1);\\[-1pt] {\color{blue!70!black}\tiny $f{=}\{a\}$}};
+  % root
+  \node[nd,fill=black!7] (root) at (1.9,4.0) {\{ int a=0; (a)+(1); \}\\[-1pt] {\color{blue!70!black}\tiny $f{=}\emptyset$}};
+  \draw[up] (a) -- (expr); \draw[up] (one) -- (expr);
+  \draw[up] (expr) -- (stmt); \draw[up] (zero) -- (decl);
+  \draw[up] (stmt) -- (root); \draw[up] (decl) -- (root);
+\end{tikzpicture}}
+\end{minipage}%
+\hfill
+\begin{minipage}[c]{0.55\linewidth}
+\centering
+{\footnotesize (b) scriptsize-C attribute grammar}\\[3pt]
+\begin{lstlisting}[basicstyle=\scriptsize\ttfamily,xleftmargin=0pt,aboveskip=0pt,belowskip=0pt,%
+  morekeywords={f,d,synth},keywordstyle=\color{blue!70!black}\bfseries]
+                                   synth: f=free, d=decls
+<start>     ::= <stmts>
+<stmts>     ::= <block-item>         | f,d = s
+            |   <block-item> <stmts> | f = s.f + (ss.f \ s.d)
+                                       d = s.d + ss.d
+<block-item>::= <declaration> | <statement>
+<statement> ::= <e> ";"
+            |   "{" <stmts> "}"      | f = ss.f, d = {}
+<declaration>                        | d = {id}
+            ::= "int" <id> "=" <e>";"| f = e.f \ {id}
+<e>         ::= <id>                 | f = {id}
+            |   <int>                | f = {}
+            |   "("<e>")"<op>"("<e>")"| f = e1.f + e2.f
+<op> ::= "+"|"-"|"*"  <id> ::= "a".."z"  <int> ::= "0".."9"
+\end{lstlisting}
+\end{minipage}
+\caption{(a) Bottom-up synthesis for \texttt{\{ int a=0; (a)+(1); \}}. Nodes show
+fragments and their $f$ (free variables) and $d$ (declarations) attributes; arrows
+point from children to parents. The declaration discharges the statement's free
+\texttt{a}, yielding $f=\emptyset$ at the root. (b) Core scriptsize-C productions
+and synthesis rules; $+$ denotes set union. A sequence is rejected when its items
+declare the same name. The full benchmark also includes
+multi-digit integers and control flow.}
+\label{fig:ssc}
+\end{figure}
+
+\paragraph{The generation problem.} A syntax-only expansion can produce a statement
+such as \texttt{(x)+(1);} without a preceding declaration of \texttt{x}. A generator
+must therefore account for declarations and uses as well as syntax. A top-down generator
+might track the current environment, solve constraints, search, or repair its output.
+\tool instead records each fragment's obligations and discharges them as it composes fragments
+bottom-up.
+
+\paragraph{How \tool proceeds bottom-up.} \tool builds \emph{fragments} from the bottom and
+records on each the obligations it still carries, as two set-valued attributes: $\mathit{free}$,
+the variables it \emph{uses but has not declared}, and $\mathit{decls}$, the variables it
+\emph{declares}. Each production computes a fragment's attributes from its children's, by the
+synthesis rules beside the grammar (Fig.~\ref{fig:ssc}b); \S\ref{sec:approach:attr} states them
+formally as one $\mathit{synth}_p$ per production, mapping the children's attributes to the
+parent's, or to $\bot$ when they are incompatible.
+
+Figure~\ref{fig:ssc}a illustrates the construction of
+\texttt{\{ int a=0; (a)+(1); \}}. The expression \texttt{(a)+(1)} has
+$\mathit{free}=\{a\}$: it uses \texttt{a} without declaring it. Adding a semicolon
+preserves that obligation. Separately, \texttt{int a=0;} has
+$\mathit{decls}=\{a\}$ and no free variables. When the declaration precedes the
+expression statement, the sequence rule subtracts the declared variable from the later
+statement's free set:
+\[
+  \emptyset\cup(\{a\}\setminus\{a\})=\emptyset.
+\]
+The declaration and expression can be built independently; the obligation is recorded
+until their composition discharges it.
+
+\paragraph{Extension and discharge.} The sequence rule orders declarations and uses: a later statement
+may use what an earlier one declares, but not the reverse, so placing the declaration first closes the
+program while the reverse order (\texttt{\{ (a)+(1);\ int a=0;\ \}}) keeps $a$ free. A block hides its
+locals; C2 is the $\bot$ case of a sequence whose two statements declare the same variable. These rules
+enforce the declaration constraints without a solver or backtracking.
+
+\paragraph{Sharing fragments.} The generator maintains a population of partial fragments and reuses them
+across inputs. Copying each into every program would duplicate structure; a separate DAG experiment instead
+shares common nodes, so two programs can share the node for \texttt{int a=0;}
+(\S\ref{sec:approach:store},~\S\ref{sec:eval:abl}). Section~\ref{sec:approach} describes the representation
+and generation algorithm.
+
+\subsection{Generating C Programs and Expressions}
+\label{sec:example:realc}
+The same attribute discipline extends to a richer C grammar, where attributes track a type environment and
+value ranges as well as declarations and uses. Expressions draw only on in-scope, type-compatible
+variables, and arithmetic is composed only where the result provably stays in range, so the generator
+constructs programs that are type-correct and free of the undefined behavior those invariants model, by
+construction, with no seed, solver, or repair (\S\ref{sec:eval:gen}). For example, the engine builds nested
+loops over fixed-size arrays and struct fields whose every access and arithmetic step is in-bounds and
+overflow-free, each program accepted by \texttt{gcc} \emph{and} \texttt{clang} and sanitizer-clean
+(\S\ref{sec:eval:realc}). A complementary \emph{structure-seeded} mode applies the same construction to a
+fixed skeleton: it retains a real program's declarations and control-flow shape and refills each expression
+position with a fresh fragment compatible with the hole's required type and the declarations in scope,
+reusing none of the seed's own expression content (\S\ref{sec:eval:gen:cov}).
+

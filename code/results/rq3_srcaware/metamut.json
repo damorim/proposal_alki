@@ -1,0 +1,11 @@
+{
+  "tool": "metamut",
+  "valid_compiled": 2000,
+  "covered_src_lines": 334521,
+  "by_stage": {
+    "other": 142510,
+    "front": 18435,
+    "middle": 139279,
+    "back": 34297
+  }
+}

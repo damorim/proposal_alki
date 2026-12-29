@@ -1,0 +1,11 @@
+{
+  "tool": "alki",
+  "valid_compiled": 2000,
+  "covered_src_lines": 266114,
+  "by_stage": {
+    "other": 103391,
+    "front": 10251,
+    "middle": 122549,
+    "back": 29923
+  }
+}

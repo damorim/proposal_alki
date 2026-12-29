@@ -1,0 +1,16 @@
+{
+  "tool": "alki",
+  "T": 1200.0,
+  "workers": 24,
+  "elapsed": 1208.9,
+  "attempted": 154130,
+  "valid_compiled": 154130,
+  "corpus_exhausted": false,
+  "covered_src_lines": 281089,
+  "by_stage": {
+    "other": 113260,
+    "front": 10460,
+    "middle": 125715,
+    "back": 31654
+  }
+}

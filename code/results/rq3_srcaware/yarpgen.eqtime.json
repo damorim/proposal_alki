@@ -1,0 +1,16 @@
+{
+  "tool": "yarpgen",
+  "T": 1200.0,
+  "workers": 24,
+  "elapsed": 1241.4,
+  "attempted": 51514,
+  "valid_compiled": 51503,
+  "corpus_exhausted": false,
+  "covered_src_lines": 267515,
+  "by_stage": {
+    "other": 114819,
+    "front": 6930,
+    "middle": 115354,
+    "back": 30412
+  }
+}

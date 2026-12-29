@@ -1,0 +1,21 @@
+{
+  "order": ["start", "stmts", "stmt", "expr", "var", "lit"],
+  "rules": {
+    "start": [[{"nt": "stmts"}]],
+    "stmts": [
+      [{"nt": "stmt"}],
+      [{"nt": "stmt"}, {"nt": "stmts"}]
+    ],
+    "stmt": [[{"lit": "s = s*16777619u + (unsigned)("}, {"nt": "expr"}, {"lit": ");"}]],
+    "expr": [
+      [{"nt": "var"}],
+      [{"nt": "lit"}],
+      [{"lit": "(("}, {"nt": "expr"}, {"lit": " + "}, {"nt": "expr"}, {"lit": ") % 30001)"}],
+      [{"lit": "(("}, {"nt": "expr"}, {"lit": " - "}, {"nt": "expr"}, {"lit": ") % 30001)"}],
+      [{"lit": "(("}, {"nt": "expr"}, {"lit": " * "}, {"nt": "expr"}, {"lit": ") % 30001)"}]
+    ],
+    "var": [[{"lit": "v0"}], [{"lit": "v1"}], [{"lit": "v2"}], [{"lit": "v3"}]],
+    "lit": [[{"lit": "0"}], [{"lit": "1"}], [{"lit": "2"}], [{"lit": "7"}],
+            [{"lit": "13"}], [{"lit": "100"}], [{"lit": "1000"}], [{"lit": "29999"}]]
+  }
+}

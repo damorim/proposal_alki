@@ -1,0 +1,27 @@
+% ============================================================================
+%  Conclusion.
+% ============================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+We presented \tool, which, to our knowledge, is the first general, grammar-parametric generator to
+discharge non-local semantic constraints \emph{by construction}: fragments carry their obligations as
+synthesized attributes and composition discharges them with no constraint solver, no backtracking search,
+and no seed corpus, where the grammar-based state of the art reaches for an SMT solver (ISLa), evolutionary
+search (Fandango), or a logic engine (Breccia). It reaches $98$--$100\%$ validity across
+five formats at throughput far above ISLa and Fandango. \tool's seedless real-C generator, a coverage-tuned
+form of the same engine, covers $50.2\%$ of gcc's non-tool code, within $3.2$ points of a curated-corpus seed
+mutator (a standing preserved on a held-out compiler), while the engine itself, given only a real-C
+attribute theory and no coverage tuning, generates real C that is valid and free by construction of the
+undefined behavior its synthesized invariants model (sanitizer-clean on every tested run) and reaches
+\rcEngineOfProc{} of that coverage.
+\begin{bugfinding}
+Without seeds or mutation, its real-C generator reaches \genNamed{} named gcc ICE routines
+and, per matched campaign, as many distinct genuine signatures as the strongest mutator; because the
+construct families were drawn from known crashes, this is constructive reach, not new-defect discovery.
+On the gcc~17 and clang~20 development trunk under assertion- and checking-enabled builds it surfaces one
+live but long-standing ICE and no new defect, and a differential arm over multi-width integer
+arithmetic under a validated oracle (\wcProgs{} programs, corroborated by a YARPGen co-baseline)
+finds \wcDiv{} divergences.
+\end{bugfinding}
+Future work synthesizes the attribute rules and broadens the discipline to new formats.

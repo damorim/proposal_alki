@@ -1,0 +1,132 @@
+% ISSTA 2027 submission format.
+\documentclass[acmsmall,screen,review,anonymous]{acmart}
+
+% acmart already loads hyperref, xcolor, booktabs, amsmath/amssymb. Add only the rest.
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{listings}
+\usepackage{xspace}
+\usepackage[most]{tcolorbox}
+\usepackage{makecell}
+\usepackage{pifont}
+\newcommand{\cmark}{\ding{51}}
+\newcommand{\xmark}{\ding{55}}
+\newcommand{\pmark}{\ensuremath{\sim}}
+\newcommand{\rotbox}[1]{\rotatebox{90}{#1}}
+\usepackage{colortbl}
+% ablation cell shading: improvement (better without the feature) vs regression (worse)
+\newcommand{\gcell}[1]{\cellcolor{green!14}#1}
+\newcommand{\rcell}[1]{\cellcolor{red!14}#1}
+\usepackage{subcaption}
+\usepackage{wrapfig}
+\usepackage{needspace}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepgfplotslibrary{fillbetween}
+\usetikzlibrary{arrows.meta,positioning}
+\lstset{basicstyle=\ttfamily\small,columns=fullflexible,keepspaces=true}
+% boxed one-line takeaway at the end of each research question
+\newtcolorbox{rqbox}{colback=black!4,colframe=black!45,boxrule=0.4pt,arc=2pt,
+  left=5pt,right=5pt,top=3pt,bottom=3pt}
+
+\newcommand{\tool}{\textsc{Alki}\xspace} % Greek alki: strength, might
+\newcommand{\pending}[1]{\textcolor{red}{\textsf{[#1]}}}
+\usepackage{comment}
+% BUG-FINDING ARM DEFERRED (2026-12-23): inconclusive results (constructive reach + null
+% wrong-code) . Content preserved inside
+% \begin{bugfinding}...\end{bugfinding}. To RESTORE: change \excludecomment to \includecomment and
+% renumber. Visible RQs are now RQ1=head-to-head, RQ2=coverage, RQ3=ablation (characterization folded into
+% sec:eval:realc, no longer a numbered RQ); the deferred crash/wild subsections carry their own RQ4/RQ5.
+\excludecomment{bugfinding}
+
+\input{macros} % numeric results (single source of truth)
+
+% ACM metadata (anonymized for review)
+\settopmatter{printacmref=false}
+\setcopyright{none}
+% \acmConference[ISSTA~2027]{ACM SIGSOFT International Symposium on Software Testing and Analysis}{2027}{}
+% \acmDOI{}
+% \acmISBN{}
+
+% Strip ACM boilerplate for anonymous review:
+%  (1) the first-page copyright/permission block ("ACM XXXX-XXXX/...", DOI);
+%  (2) the journal running footer ("Vol. 1, No. 1, Article. Publication date: ...").
+% Keep a centered page number for reviewers.
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\AtBeginDocument{%
+  \fancypagestyle{standardpagestyle}{%
+    \fancyhf{}%
+    \renewcommand{\headrulewidth}{0pt}%
+    \renewcommand{\footrulewidth}{0pt}%
+    \fancyfoot[C]{\footnotesize\thepage}%
+  }%
+  \fancypagestyle{firstpagestyle}{%
+    \fancyhf{}%
+    \renewcommand{\headrulewidth}{0pt}%
+    \renewcommand{\footrulewidth}{0pt}%
+    \fancyfoot[C]{\footnotesize\thepage}%
+  }%
+  \pagestyle{standardpagestyle}%
+}
+
+\begin{document}
+
+\title{Bottom-Up, Valid-by-Construction Input Generation with S-Attributed Grammars}
+
+\author{Anonymous Author(s)}
+\affiliation{%
+  \institution{Anonymous Institution}
+  \country{}}
+\email{anon@example.org}
+
+\begin{abstract}
+% context
+Structured-input generators must satisfy semantic constraints as well as syntax, from declaring a
+variable before use to type-correctness and freedom from undefined behavior. Grammar-based
+generators that take on such constraints discharge them per input with an SMT solver (ISLa) or
+evolutionary search (Fandango). We present \tool, which instead builds inputs bottom-up from an
+S-attributed grammar. Each fragment carries synthesized attributes recording what it provides
+and what it needs; composition propagates or discharges those needs, deciding each by an attribute
+check (constant-time for the bitmask and integer-interval representations we use) rather than by solving.
+The resulting inputs satisfy the constraints encoded in the grammar with no SMT solver, no evolutionary or
+backtracking search, and no seed corpus: validity by construction. Unlike the bespoke generators that also
+avoid a solver, the engine is grammar-parametric, a language supplied as one attribute theory and
+demonstrated on inputs as hard as real C. For C this yields programs that are at once valid, free by
+construction of the undefined behavior its synthesized invariants model (and sanitizer-clean on every tested
+execution), routed through an observable checksum, and diverse, a combination that solver-, search-, and
+mutation-based generators each provide only in part.
+
+We compare \tool with five fuzzers across five input formats and measure compiler coverage. Against the
+grammar-based generators it is far faster: on scriptsize-C about $1{,}150\times$ Fandango's valid-input
+rate at $100\%$ versus $94.6\%$ validity, with higher $k$-path diversity. For compiler testing, \tool's
+seedless real-C generator, a form of the same engine tuned for coverage, covers $50.2\%$ of gcc's non-tool
+code, ahead of the strongest from-scratch baseline ($39.3\%$) and within $3.2$ points of a curated-corpus
+seed mutator ($53.4\%$) while using no corpus; this standing is preserved on a held-out gcc version it was
+never tuned against. Given only a real-C attribute theory and no coverage tuning, the grammar-parametric
+engine itself reaches \rcEngineOfProc{} of that coverage.
+
+% Bug-finding abstract sentences DEFERRED (inconclusive results; Fandango reports no bug-finding).
+% Restore alongside \includecomment{bugfinding}.
+Overall, bottom-up grammar-based generation produces semantically constrained inputs at
+scale and exercises production compilers without a seed corpus.
+
+\end{abstract}
+
+% ACM CCS/keywords are optional for review; omitted here.
+
+\maketitle
+
+\input{intro}
+\input{example}
+\input{approach}
+\input{evaluation}
+\input{discussion}
+\input{related}
+\input{conclusion}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+
+
+\end{document}

@@ -1,0 +1,17 @@
+{
+  "tool": "metamut",
+  "N_compile": 3000,
+  "pool": 15000,
+  "distinct_signatures": 4140,
+  "gen_secs": 0.3,
+  "random": {
+    "valid": 2354,
+    "covered": 340142
+  },
+  "diverse": {
+    "valid": 2350,
+    "covered": 354016
+  },
+  "delta_lines": 13874,
+  "delta_pct": 4.08
+}

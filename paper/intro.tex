@@ -1,0 +1,122 @@
+% ============================================================================
+%  Introduction.
+% ============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Testing programs that process structured inputs requires both validity and diversity:
+inputs must satisfy enough of a format's rules to reach meaningful behavior, while varying
+in ways that exercise different paths. These rules often go beyond syntax. A C program must
+declare variables before use, for example, and a tar archive must carry a correct checksum.
+
+Mutation-based fuzzers address this challenge by changing existing inputs. A useful seed supplies
+valid structure to vary without building everything from scratch. But the structures a fuzzer explores
+depend on its seeds and mutation operators: a literal edit, for example, cannot introduce a language
+construct absent from the seed. Generation offers a complementary route. Given a grammar that describes the desired
+constructs, it can build new inputs without a seed corpus; those inputs can also provide
+starting points for mutation.
+
+Generating valid inputs is hard because validity is layered, and each layer couples parts of the
+input that are far apart. Beyond syntax, a program must use each variable only where it is in scope
+and already declared; it must be type-correct; and, to serve differential testing, it must be free
+of the undefined behavior a compiler is licensed to compile to any result at all. For a from-scratch
+generator there is no seed to inherit these non-local couplings from, so it must manufacture validity
+rather than preserve it. Existing grammar-based generators pair a grammar with semantic constraints
+and satisfy them per input by a solver or search. ISLa~\cite{isla} uses an SMT solver; Fandango~\cite{fandango} uses evolutionary search and
+permits constraints written with Python and its libraries; and Breccia~\cite{breccia}, the one
+recent system aimed squarely at this problem, compiles a functional DSL to Egglog (Datalog with
+equality saturation) and enumerates typed terms by logical satisfaction, its ``bottom-up'' being
+Datalog's fixpoint evaluation (which retains all generated terms in memory), not fragment
+composition. We instead design compositional summaries and completion policies that preserve
+selected constraints during construction. This can avoid per-input search, but requires the author
+to design and validate rules and does not automatically support every constraint Fandango can express.
+
+We present \tool, a generator based on an S-attributed grammar. Each fragment carries
+synthesized attributes recording what it provides and what it still needs. For example, a
+statement that uses \texttt{x} records that it needs a declaration of \texttt{x}; placing a
+declaration before it discharges that need. Composition propagates remaining needs and rejects
+incompatible fragments, such as two declarations of the same variable in a scope. A complete
+input is emitted only when its obligations are met. For the constraints encoded in the grammar,
+this produces valid inputs with no SMT solver, no backtracking search, and no seed corpus: validity by
+construction. (Compatibility is a check on the synthesized attribute, constant-time for the representations
+we use, namely bitmasks and integer intervals; an incompatible composition is \emph{discarded}, never
+repaired by a solver or by backtracking over committed structure.) A dictionary indexed by grammar
+nonterminal holds fragments for reuse across inputs.
+
+To our knowledge, \tool is the first generator in which a \emph{single fixed engine} discharges non-local
+semantic constraints (scope, type-correctness, and undefined-behavior-freedom alike) \emph{by
+construction during composition}, with no solver, no backtracking, and no seed. It does so by carrying
+validity as a \emph{synthesized} summary stored on each fragment, so validity composes and fragments
+reuse. The ingredients have precedent individually (synthesized attributes are Knuth's~\cite{knuth-attr},
+and Randoop~\cite{randoop} composes Java call sequences from a type-indexed pool), but no prior
+\emph{grammar-based} generator discharges non-local constraints this way: those that target them
+externalize validity to a separate engine (ISLa~\cite{isla} to an SMT solver, Fandango~\cite{fandango} to
+evolutionary search, Breccia~\cite{breccia} and the concurrent Llull~\cite{llull} to logic or search
+engines), while the solver-free generators (CSmith~\cite{csmith}, YARPGen~\cite{yarpgen}) hard-code a
+\emph{single} language procedurally.
+
+What is parametric is the \emph{attribute theory} (\S\ref{sec:approach:attr}): the attribute domain,
+synthesis rules, and validity predicate for one language. The engine treats an attribute as opaque, so a
+new language is supplied as one attribute theory and nothing else. The same engine realizes all five
+grammar formats and, by swapping only the attribute theory, a substantial real-C fragment (signed and
+unsigned integers, arrays, structs, and GCC vectors) generated type-correct and undefined-behavior-free by
+construction, every program accepted by \texttt{gcc} \emph{and} \texttt{clang} and sanitizer-clean
+(\S\ref{sec:eval:realc}). The generality that matters, that validity, type-correctness, and UB-freedom
+each follow from instantiating one fixed engine, is thus \emph{demonstrated on the engine}, not asserted.
+For compiler coverage we run \tool's real-C generator in a performance-tuned form, a dedicated codebase
+applying the same discipline to C (\S\ref{sec:approach:effort}); the engine alone, given only a real-C
+attribute theory, reaches \rcEngineOfProc{} of its coverage (\S\ref{sec:eval:realc}).
+
+The solver-free discipline is also far faster than the solver- and search-based baselines: \tool produces
+valid scriptsize-C about $1{,}150\times$ faster than Fandango, at $100\%$ versus $94.6\%$ validity
+(\S\ref{sec:eval:rq1}), and emits $30{,}000$ feature-rich real-C programs without a seed, each accepted by
+\texttt{gcc} \emph{and} \texttt{clang} and sanitizer-clean on a runtime sample ($100\%$, Wilson CI
+$[99.7,100]$; \S\ref{sec:eval:char}). Generation \emph{direction} matters for \emph{synthesized}
+obligations: freedom from signed overflow is a property of the composed whole, which bottom-up composition
+discharges as it builds, whereas the top-down policies we measured either forfeit validity or reintroduce
+per-node search; we scope this to the measured policies, not to a necessity of direction
+(\S\ref{sec:eval:abl}).
+
+\paragraph{Evaluation.} We evaluate \tool against five fuzzers (the grammar-based ISLa and
+Fandango, and the compiler fuzzers YARPGen, Kitten, and MetaMut) on five input formats and a production
+compiler. On scriptsize-C, \tool produces valid inputs at approximately $1{,}150\times$ Fandango's
+estimated valid-input rate, with $100\%$ validity versus $94.6\%$ and higher $k$-path diversity
+(\S\ref{sec:eval:rq1}); across the other four formats, validity is $98$--$100\%$.
+
+\begin{bugfinding}
+For bug-finding, the other generators set the bar at zero: Fandango, ISLa, and YARPGen produce no
+crash signatures on these targets, so seed-mutation fuzzers are the only available reference. Against
+them, seedless generation on real C reaches \genNamed{} named gcc crash routines. The construct
+families were drawn from known crashes, so this shows constructive reach, not new-defect
+discovery. It matches the strongest seed-based mutator's mean number of distinct gcc crash
+signatures per campaign, although the mutators reach more distinct signatures across campaigns
+(\S\ref{sec:eval:gen:bugs}). Carried to the gcc~17 and clang~20 development trunk under an assertion-enabled
+oracle stronger than a release build's, the generator surfaces one live but long-standing crash and no
+new defect. We read this bounded negative result (scoped to the tested oracles, targets, construct
+families, and budgets) as consistent with saturation on a fixed adversarial-construct set rather
+than as an intrinsic limit of the method (\S\ref{sec:eval:wild}).
+\end{bugfinding}
+\tool's seedless real-C generator covers $50.2\%$ of gcc's non-tool code, far ahead of the
+strongest generative baseline ($39.3\%$ for YARPGen) and within $3.2$ points of the seed-mutator MetaMut
+($53.4\%$) despite using none of its corpus; the back ends nearly coincide and the gap to MetaMut is almost
+entirely middle-end optimizer breadth (\S\ref{sec:eval:gen:cov}). These coverage results concern programs
+accepted by a compiler and do not establish freedom from undefined behavior or bug-finding performance.
+
+\paragraph{Contributions.}
+\begin{itemize}
+  \item A bottom-up generation discipline that represents semantic obligations as synthesized
+    attributes and discharges them through composition, without a solver or backtracking, along
+    with a dictionary for reusing fragments (\S\ref{sec:approach}); a format-independent engine
+    realizes it across five grammar formats with modest per-format code, and we quantify its reuse
+    and limitations: procedural construction for constraints such as tar's checksum, and the cost of the
+    dedicated codebase behind the real-C generator (\S\ref{sec:approach:effort}).
+  \item A characterization of the real-C generator over $30{,}000$ programs (feature incidence; nested
+    checked/compiled/executed populations; UB-free corroboration with a confidence interval) and an
+    evaluation of validity, throughput, and $k$-path diversity against grammar-based generators across five
+    formats, with ablations that separate environment-tracking from generation \emph{direction} and isolate
+    \emph{fragment reuse} as one contributor to throughput, each mechanism measured against a controlled
+    generator rather than a solver (\S\ref{sec:eval:char},~\S\ref{sec:eval:abl}).
+  \item An evaluation of seedless and structure-seeded generation for compiler testing, measuring
+    how much of a production compiler the generated programs exercise, relative to seed-mutation and
+    generative baselines (\S\ref{sec:eval:gen:cov}).
+\end{itemize}

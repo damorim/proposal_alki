@@ -1,0 +1,17 @@
+{
+  "tool": "yarpgen",
+  "N_compile": 3000,
+  "pool": 7999,
+  "distinct_signatures": 4438,
+  "gen_secs": 549.3,
+  "random": {
+    "valid": 3000,
+    "covered": 249398
+  },
+  "diverse": {
+    "valid": 3000,
+    "covered": 249096
+  },
+  "delta_lines": -302,
+  "delta_pct": -0.12
+}

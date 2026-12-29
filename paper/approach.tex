@@ -1,0 +1,320 @@
+% ============================================================================
+%  Approach: the synthesized-attribute discipline, then its DAG/dictionary realization.
+% ============================================================================
+\section{Approach}
+\label{sec:approach}
+
+\tool generates inputs \emph{bottom-up}, combining grammar fragments into larger ones.
+Each fragment records its outstanding obligations as \emph{synthesized attributes}; a
+complete input is emitted only when those obligations are discharged, as in the
+scriptsize-C example (\S\ref{sec:example}). The purpose of the discipline is to make
+\emph{non-local} semantic constraints (scope, type-correctness, freedom from undefined
+behavior) hold \emph{by construction} as fragments combine, so that \tool needs neither ISLa's
+constraint solver nor Fandango's evolutionary search nor a seed corpus. A fragment's validity is
+decided by a check on its synthesized attribute, constant-time for the bitmask and integer-interval
+representations we use; an inadmissible composition is discarded, never solved or repaired. Because the same attribute is \emph{stored with} the fragment, it also
+makes the fragment reusable across inputs, the one engine serving every format
+(\S\ref{sec:approach:effort}).
+
+We first define the attribute rules, then describe component storage and the generation procedure.
+The measured scriptsize-C generator stores materialized strings; a separate DAG experiment evaluates
+the potential for sharing derivations (\S\ref{sec:eval:abl}).
+
+\subsection{Validity as a synthesized attribute grammar}
+\label{sec:approach:attr}
+
+\tool expresses a grammar's semantic constraints as a \emph{synthesized attribute
+grammar}~\cite{knuth-attr}. Each production $p = (A \to X_1\cdots X_k)$ carries a
+rule
+\[
+  \mathit{synth}_p : \mathit{Attr}(X_1)\times\cdots\times\mathit{Attr}(X_k)
+  \;\to\; \mathit{Attr}(A)\cup\{\bot\},
+\]
+computing a parent's attributes from its children's alone and returning $\bot$ when
+the combination is inadmissible. Attributes are \emph{synthesized only}: they are computed from a fragment's children,
+without inherited attributes from its enclosing context. An attribute grammar using only
+synthesized attributes is \emph{S-attributed}, the form our title names. The result can therefore be stored
+with the fragment and reused when it participates in another composition. A predicate $\textsc{Valid}$ on
+$\mathit{Attr}(\langle\mathit{start}\rangle)$ marks the complete inputs.
+
+\paragraph{The attribute theory and how the generator uses it.} We call the triple
+\[
+  \mathcal{T} \;=\; \bigl(\mathit{Attr},\; \{\mathit{synth}_p\}_{p\in P},\; \textsc{Valid}\bigr)
+\]
+(the attribute domain, the per-production synthesis rules, and the validity predicate, together with a
+\emph{completion policy} that assembles complete inputs from stored fragments) the language's
+\emph{attribute theory}. The attribute theory is the \emph{only} language-specific parameter of \tool.
+The engine (saturation, typed storage, and emission; Alg.~\ref{alg:alki}) is fixed and treats an
+attribute as opaque: it applies $\mathit{synth}_p$ wherever a production composes stored children,
+keeps the result keyed by its attribute, discards any composition that yields $\bot$, and the completion
+policy emits only fragments satisfying $\textsc{Valid}$. Instantiating a new language is therefore
+supplying a new $\mathcal{T}$ and nothing else: the same engine serves scriptsize-C's scope constraints,
+the five RQ1 formats, and the real-C fragment of \S\ref{sec:eval:realc} without modification. An
+attribute theory is \emph{sound} for a constraint $C$ when two obligations hold: (i)~every
+$\mathit{synth}_p$ returns $\bot$ for any child combination whose composition would violate $C$, so no
+inadmissible fragment is ever built; and (ii)~$\textsc{Valid}(a)$ holds only if a fragment carrying
+attribute $a$ satisfies $C$, so every emitted input satisfies it. Given (i) and (ii), $C$ holds
+\emph{by construction} for everything \tool emits: the generator never solves, searches, or repairs to
+achieve it.
+
+This discipline applies to constraints expressible by the chosen bottom-up attribute rules and
+completion predicate. Constraints that depend on surrounding context require an appropriate
+summary or a different representation; we do not claim that arbitrary semantic constraints can
+be expressed conveniently in this form. Attributes are essential where validity is non-local and
+unused where it is structural, a split \S\ref{sec:approach:effort} quantifies.
+
+For scriptsize-C (Fig.~\ref{fig:ssc}), each fragment carries the record
+$(f,d,\ell)$: free variables $f$, declarations $d$, and yield length $\ell$. The name sets are
+bitmasks, and Fig.~\ref{fig:ssc}b gives the $(f,d)$ rules beside each production (with $f_i,d_i$ for child
+attributes); each production computes $\ell$ by adding its terminal widths to its children's yield lengths.
+For a declaration, the rule treats its name as in scope in its initializer, as in C; this
+does not guarantee that reading the variable there is well-defined. The sequence rule orders C1
+(a later statement sees an earlier
+declaration, not the reverse) and its $\bot$ case enforces C2; the block rule
+scopes locals. With fixed-size identifier bitmasks, these attribute operations take constant
+time per child, excluding the cost of constructing or copying the fragment text.
+
+The rules maintain a compositional invariant: $\mathit{free}$ records names that
+must be supplied by an enclosing context or an earlier declaration, while $\mathit{decls}$
+records names introduced in the fragment's current scope. Each production preserves this
+meaning when its children do, and a sequence with overlapping declarations is rejected.
+Consequently, a complete block with an empty free set satisfies C1 and C2 under these rules.
+This is a guarantee about declaration and scope constraints, not about every C semantic rule.
+
+\paragraph{Designing attributes for a new format.} An attribute design must, for each constraint,
+(1) define the summary a fragment carries, (2) give a rule computing it at each relevant production,
+including rejection of incompatible children, and (3) state what must hold at the start symbol; a
+fragment still carrying an obligation is completed or not emitted, and the rules must preserve their
+meaning under composition. We do not write these by hand: the author states the constraint and a
+\emph{measurable oracle} for it, an LLM generates the summary, synthesis rules, and completion policy,
+and we accept them only when they pass that oracle (\S\ref{sec:approach:provenance}).
+
+\paragraph{Validating an attribute theory.} We establish the two soundness obligations at two levels.
+At the \emph{construction} level we discharge them by a per-production argument: for each
+$\mathit{synth}_p$ we check that it returns $\bot$ for exactly the child combinations that would violate
+the constraint, and that $\textsc{Valid}$ accepts only satisfying start attributes. For scriptsize-C this
+is the scope reasoning of Fig.~\ref{fig:ssc}; for the real-C fragment it is a value-range
+argument that every arithmetic result provably stays within its type before any operation that could
+overflow, so the rule rejects (\S\ref{sec:eval:realc}). This argument is the guarantee. At the
+\emph{empirical} level we corroborate the theory on its measurable oracle over a large sample with a
+Wilson confidence interval: compiler acceptance for scope and types, \emph{two} independent front ends
+(\texttt{gcc} and \texttt{clang}) plus UBSan and ASan for value ranges, and a differential checksum for
+liveness. A modeling gap the construction argument missed would surface as a failing sample. The two
+are complementary: the construction argument proves the modeled constraint holds for \emph{all} outputs,
+the empirical check guards against mis-modeling, and neither reaches beyond the modeled constraint: a
+theory sound for scope says nothing about types, and compiler acceptance does not establish well-defined
+execution.
+
+For example, CSV's equal-arity constraint uses an integer field count rather than name sets: a field list
+synthesizes its length, a record carries it, and combining two record sequences succeeds only when their
+counts agree ($\bot$ otherwise), so a completed file has matching arities. The optimized emitter instead
+fixes one field count and builds every row with it: the same constraint, a different construction
+procedure.
+
+Other constraints call for other summaries and completion strategies, and a constraint whose context
+cannot be practically summarized may not suit this discipline; the generator enforces only the rules it
+is given, so a missing or incorrect rule is not corrected automatically.
+
+\subsection{A deeper instantiation: type, value-range, and liveness attributes}
+\label{sec:approach:realc}
+
+The same mechanism specializes to whatever obligation a format's validity demands; what changes per format
+is the attribute a fragment carries and the policy that discharges it, not the engine. Its most demanding
+case is real C, where the attribute grows from a name set to a type and, for well-defined execution, to a
+value range and a liveness summary. For compiler coverage we run this case as a dedicated,
+performance-tuned codebase: its validity-critical core (typed, range-carrying expression fragments composed
+bottom-up with a $\bot$ on any out-of-range or untypable combination) is the identical
+synthesized-attribute composition the engine performs, while its stateful constructs (loops, pointers, the
+variable environment) are assembled in a completion policy, as scriptsize-C's \textsc{emit} assembles
+declarations and blocks. It shares the discipline, not the five-format engine's code; \S\ref{sec:approach:effort}
+accounts that cost, and \S\ref{sec:eval:realc} shows the engine itself, driven only by an attribute theory,
+reaches \rcEngineOfProc{} of its coverage.
+
+\paragraph{Type attribute (type-correctness).} Each expression fragment carries its C type, and the store
+is indexed by it (\texttt{int}, \texttt{unsigned}, \texttt{long}, \texttt{int*}, \texttt{struct S}, a
+function-pointer type, and so on). A variable fragment carries its declared type and is drawn only from the
+in-scope typed store, so it is declared-before-use as in scriptsize-C. Each operator production composes
+only type-admissible children and synthesizes the result type by C's rules (usual arithmetic conversions,
+\texttt{T*}$\to$\texttt{T} on dereference, \texttt{T}$\to$\texttt{T*} on address-of, the field's type on
+member access), rejecting an untypable combination ($\bot$). Every leaf being typed and in scope and every
+production preserving typing, a complete program is type-correct by construction. This artifact carries the
+type attribute together with the value-range and liveness attributes below, and is the single generator
+behind both the characterization (\S\ref{sec:eval:realc}) and the coverage study (\S\ref{sec:eval:gen});
+compiler acceptance is our coverage-validity criterion, UB-freedom the stronger property established below
+and corroborated by sanitizers in the characterization (\S\ref{sec:eval:realc}).
+
+\paragraph{Value-range and liveness attributes (well-defined, observable execution).} A further step
+carries, per signed-integer expression, a value-range summary: an interval $[\mathit{lo},\mathit{hi}]
+\subseteq R_{\texttt{int}}$ that over-approximates the fragment's runtime value ($R_{\texttt{int}}$ the
+representable range). The guarantee has two auditable halves. \emph{Signed overflow} (the sole source of
+undefined behavior in signed \texttt{+}, \texttt{-}, \texttt{*}) is guarded by a synthesized interval
+rule that computes the result interval and returns $\bot$ unless it stays representable:
+\begin{align*}
+  e_1\!+\!e_2 &:\ [\mathit{lo}_1\!+\!\mathit{lo}_2,\ \mathit{hi}_1\!+\!\mathit{hi}_2],
+      \quad \bot \text{ unless } \subseteq R_{\texttt{int}}\\
+  e_1\!-\!e_2 &:\ [\mathit{lo}_1\!-\!\mathit{hi}_2,\ \mathit{hi}_1\!-\!\mathit{lo}_2],
+      \quad \bot \text{ unless } \subseteq R_{\texttt{int}}\\
+  e_1\!*\!e_2 &:\ [\min,\max]\text{ of the four endpoint products},
+      \quad \bot \text{ unless } \subseteq R_{\texttt{int}}
+\end{align*}
+Each leaf literal carries its singleton interval and each variable the declared range of its typed store,
+so every fragment's interval soundly bounds its value; any composition whose result could leave
+$R_{\texttt{int}}$ is discarded, so no signed arithmetic in a complete program can overflow, by
+construction. (A reduction to a small working range, \texttt{(($e_1$ op $e_2$) \% 30001)}, keeps composed
+intervals admissible; a variant dropping it is rejected by the same rule.) The remaining modeled
+sources (\emph{division by zero}, \emph{out-of-range shift}, and \emph{out-of-bounds index}) are instead
+made safe \emph{in the fragment's own construction}, on unsigned operands whose arithmetic is defined: a
+divisor is forced nonzero (\texttt{$e$ / (($d$)\,|\,1u)}), a shift amount is masked to the width
+(\texttt{$e$ << ($k$\,\&\,31u)}), and an index is reduced modulo the array length
+(\texttt{arr[(unsigned)($e$) \% $n$]}). The remaining feature classes add no further signed-overflow
+obligation: \texttt{unsigned}, \texttt{\_\_int128}, and vector arithmetic is defined wraparound;
+\texttt{long} operands are range-reduced exactly as \texttt{int}; a floating-point result is folded through
+a bit reinterpretation, defined for every value (so no float-cast-overflow); casts reduce their source into
+the target range; and \texttt{struct}, \texttt{union}, and \texttt{enum} fragments are typed, in-range
+leaves, with the completion policy initializing every object before use. Each modeled UB source in a
+generated fragment is thus discharged either by an interval rejection or by safe construction. A
+\emph{liveness} summary additionally routes every value into a
+final checksum, so each is observable at the sink rather than trivially dead (a compiler may still
+eliminate some computations before a given pass; complex arithmetic is one case we observe,
+\S\ref{sec:eval:gen:cov}). This argument covers only the \emph{modeled} sources above and says nothing
+about UB it does not model. Over the characterization sample of $\charN{}$ programs, no UBSan+ASan counterexample
+appears under either gcc or clang ($\charUBn{}$ runtime checks, sanitizer-clean rate $\charUBfree{}$,
+Wilson CI $\charUBci{}$; \S\ref{sec:eval:char}), corroborating the construction but not proving defined
+execution for every program.
+
+\subsection{Component storage and sharing}
+\label{sec:approach:dag}
+\label{sec:approach:store}
+
+The scriptsize-C generator stores components in a dictionary indexed by grammar nonterminal, each holding
+its generated string and its free-variable and declaration masks; the dictionary supports reuse during
+generation, though forming a larger component copies its text here. A separate representation experiment
+instead stores derivations as nodes of a functional DAG (production, child identifiers, and attributes,
+with hash-consing to share recurring subderivations) and materializes strings on demand, so it is not a
+copy-free construction; its space accounting is in \S\ref{sec:eval:abl}.
+
+\subsection{Generation: build and emit}
+\label{sec:approach:algo}
+
+Algorithm~\ref{alg:alki} presents the generation discipline end to end. A component
+consists of a grammar fragment and its synthesized attributes. The build phase constructs a
+library of such components; the emission phase uses them to construct complete inputs.
+The operations for selecting candidates and completing inputs are parameters of the method:
+they may differ by format and implementation.
+
+\begin{algorithm}[t]
+\caption{Bottom-up generation with synthesized attributes}
+\label{alg:alki}
+\begin{algorithmic}[1]
+\Require grammar $G$ with synthesis rules $\mathit{synth}$; predicate $\textsc{Valid}$; selection policy; build and completion budgets; attempt count $n$
+\State $D \gets$ admissible terminal components, indexed by nonterminal
+\While{build budget remains}
+  \State Select a production $p = A \to X_1\cdots X_k$ and components $c_i \in D[X_i]$
+  \State $a \gets \mathit{synth}_p(\mathit{attr}(c_1),\ldots,\mathit{attr}(c_k))$
+  \If{$a \ne \bot$}
+    \State Add the resulting component with attributes $a$ to $D[A]$
+  \EndIf
+\EndWhile
+\For{$n$ attempts}
+  \State Initialize working components $W$ from $D$
+  \While{completion budget remains}
+    \State Select $p = A \to X_1\cdots X_k$ and compatible-typed children from $W \cup D$
+    \State $a \gets \mathit{synth}_p$ applied to the children's attributes
+    \If{$a \ne \bot$}
+      \State $c \gets$ component formed by $p$ with those children and attributes $a$
+      \If{$A$ is the start symbol and $\textsc{Valid}(a)$}
+        \State output the yield of $c$; \textbf{break}
+      \EndIf
+      \State Add $c$ to $W$
+    \EndIf
+  \EndWhile
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+During completion the selection policy chooses productions and children that discharge outstanding
+obligations, composing until a start-symbol component satisfies $\textsc{Valid}$ or the budget runs out. The
+policy is supplied per format (the generic algorithm does not infer how to satisfy an obligation or
+guarantee every attempt succeeds), and the synthesis rules fix which compositions are admissible while the
+policy fixes which admissible ones to try. The scriptsize-C emitter, for instance, treats a statement's free
+variable absent from the enclosing block as the blocking condition and declares it before the statement
+(choosing an initializer only if its own free variables are in scope, tracking declared names to avoid
+duplicates); the CSV emitter instead fixes a field count once and builds every row with it. These policies
+avoid conflicts by construction; other constraints may need more state or a bounded attempt that can fail.
+
+\subsection{Reusable core and per-format effort}
+\label{sec:approach:effort}
+
+The discipline is realized once as a format-independent core and reused across the five grammar formats of
+RQ1, each adding a grammar and modest semantic code. The core (the bottom-up saturation engine and
+composition, $\approx\!200$ lines; a BNF-to-grammar converter, $\approx\!150$; and the backing store,
+$\approx\!200$) does not change between formats, and the generic saturation loop takes the per-format
+synthesis rule as a parameter (Alg.~\ref{alg:alki}). Table~\ref{tab:effort} shows per-format code is modest
+when the constraint is context-free or a compositional summary and grows when it is neither: CSV and
+scriptsize-C add a short synthesized-attribute rule, reStructuredText a six-line composer over a larger
+grammar, while tar's $512$-byte header, size field, and checksum (not handled by our attribute rules) need
+a $\approx\!166$-line procedural emitter, more than the shared engine itself; the approach gives no leverage
+over such global, byte-level invariants.
+
+Attributes earn their keep on \emph{non-local} validity, where a constraint couples parts far apart:
+declare-before-use in scriptsize-C, equal arity across CSV records, the type environment and value ranges of
+real C. The other three formats have \emph{structural} validity the engine discharges by construction (XML's
+tag balance via its emitter, reStructuredText's element form via grammar structure, tar's header via a
+procedural emitter), needing no synthesized summary; they sit in the benchmark for the RQ1 comparison and
+show the engine is not attribute-only.
+
+\begin{table}[t]
+  \centering\small
+  \caption{Per-format effort over the shared engine. The authored artifact is the \emph{attribute rule}
+  (the synthesized $\mathit{synth}_p$ deciding which compositions are admissible) and the \emph{driver}
+  building a complete input: a completion policy where attributes carry validity, a construction/procedural
+  emitter where they do not. ``grammar'' is the baseline BNF (lines by \texttt{wc}) and its converted size
+  (nonterminals\,/\,productions); ``carried by'' names the validity mechanism, a dash under ``attr.''\
+  marking a structural constraint with no synthesized summary. The engine, converter, and store
+  ($\approx\!550$ lines) are shared and unchanged across rows. Line counts proxy effort, not development or
+  validation time.}
+  \label{tab:effort}
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{llcccl}
+    \toprule
+    format & constraint & grammar & attr. & driver & carried by \\
+    \midrule
+    scriptsize-C & declare-before-use, no redef    & 16 / 16,74  & $\approx\!15$ & $\approx\!29$ & attribute \\
+    CSV          & equal column count              & 17 / 15,206 & $\approx\!18$ & $\approx\!8$  & attribute \\
+    XML          & tag balance, unique attrs        & 13 / 13,156 & --           & $\approx\!18$ & construction \\
+    reST         & element form, list numbering    & 38 / 29,436 & --           & $\approx\!6$  & grammar \\
+    tar          & 512-byte header, size, checksum & 35 / 34,365 & --           & $\approx\!166$& procedural \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The reuse account must also state the separate real-C generator's cost: the generator of
+\S\ref{sec:eval:gen} that produces the coverage results is a separate $\approx\!2{,}580$-line realization
+reusing \emph{none} of the $\approx\!550$-line engine, so the engine-reuse evidence (Table~\ref{tab:effort})
+and the coverage evidence (\S\ref{sec:eval:gen}) are on disjoint code sharing the discipline, not the
+implementation. The five formats are also the RQ1 subjects, not an independent generality sample
+(\S\ref{sec:eval:threats}).
+
+\subsection{A protocol for the grammars and attributes}
+\label{sec:approach:provenance}
+
+The grammars are not ours to invent: for the five RQ1 formats we convert each baseline's grammar
+one-to-one (\S\ref{sec:eval:setup}). The attribute layer we did not write by hand; it follows a uniform
+protocol: (1)~state the constraint and a \emph{measurable oracle} for it: compiler acceptance for scope
+and types, a format validator for CSV, XML, and tar, an undefined-behavior sanitizer for value ranges, a
+differential gcc/clang checksum for liveness; (2)~have an LLM generate the synthesis rules, completion
+policy, or emitter from the grammar and that objective; (3)~keep the result only when it passes the
+oracle. Table~\ref{tab:effort} gives the per-format size.
+
+For real C, where no reference grammar reaches deep compiler code, the protocol iterates under coverage:
+each round generates programs, measures gcc coverage, and an \emph{independent}, per-round-isolated,
+read-only LLM analyzer proposes a structured list of missing constructs (each with an example and the
+pass it targets) to add before the next round. This loop is scripted and released with the artifact.
+Because it optimizes coverage on the measured compiler, we read RQ2's absolute numbers as reach on that
+development target; a held-out gcc version shows the \emph{relative} standing is preserved, so it is not an
+artifact of the tuned build (\S\ref{sec:eval:gen:cov},~\S\ref{sec:eval:threats}).
+
+We document but do not evaluate this protocol: no controlled success rate, and the per-rule generation
+prompts were unlogged, so the reproducible artifact is the released rules that pass the oracles, not the
+generation runs (\S\ref{sec:discussion}). All grammars, attribute rules, and the loop ship per language.
+

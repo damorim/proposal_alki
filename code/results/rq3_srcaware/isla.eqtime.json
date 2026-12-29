@@ -1,0 +1,16 @@
+{
+  "tool": "isla",
+  "T": 1200.0,
+  "workers": 24,
+  "elapsed": 1200.1,
+  "attempted": 634,
+  "valid_compiled": 634,
+  "corpus_exhausted": true,
+  "covered_src_lines": 198481,
+  "by_stage": {
+    "other": 82528,
+    "front": 6596,
+    "middle": 82712,
+    "back": 26645
+  }
+}

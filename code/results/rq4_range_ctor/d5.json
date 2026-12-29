@@ -1,0 +1,41 @@
+{
+  "params": {
+    "depths": "5",
+    "n": 300,
+    "exprs": 3,
+    "nvars": 3,
+    "cap": 200,
+    "K": 8,
+    "seeds": "1,2,3",
+    "workdir": "range_ctor/d5",
+    "out": "range_ctor/d5.json"
+  },
+  "by_depth": {
+    "5": {
+      "BU": {
+        "ub_free_pct": 100.0,
+        "n": 900,
+        "attempts_per_prog": 0.0
+      },
+      "TD_noretry": {
+        "ub_free_pct": 5.9,
+        "n": 900,
+        "attempts_per_prog": null
+      },
+      "TD_ctor": {
+        "ub_free_pct": 100.0,
+        "n": 900,
+        "attempts_per_prog": 0.0
+      },
+      "TD_retry": {
+        "ub_free_pct": 100.0,
+        "n": 900,
+        "attempts_per_prog": 167.7
+      }
+    }
+  },
+  "gen_tput_eps": {
+    "BU": 16332,
+    "TD_retry": 15591
+  }
+}

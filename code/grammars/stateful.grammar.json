@@ -1,0 +1,29 @@
+{
+  "order": ["start", "loop", "body", "stmt", "cexpr", "acell", "lit"],
+  "rules": {
+    "start": [[{"nt": "loop"}]],
+    "loop": [[{"lit": "for (int i = 0; i < %T%; i++) {\n    "}, {"nt": "body"}, {"lit": "\n  }"}]],
+    "body": [
+      [{"nt": "stmt"}],
+      [{"nt": "stmt"}, {"lit": "\n    "}, {"nt": "body"}]
+    ],
+    "stmt": [
+      [{"lit": "*p = (("}, {"nt": "cexpr"}, {"lit": ") % 30001);"}],
+      [{"lit": "s = s*16777619u + (unsigned)(*q);"}],
+      [{"lit": "A[0] = (("}, {"nt": "cexpr"}, {"lit": ") % 30001);"}],
+      [{"lit": "s = s*16777619u + (unsigned)("}, {"nt": "cexpr"}, {"lit": ");"}]
+    ],
+    "cexpr": [
+      [{"nt": "acell"}],
+      [{"nt": "lit"}],
+      [{"lit": "(("}, {"nt": "cexpr"}, {"lit": " + "}, {"nt": "cexpr"}, {"lit": ") % 30001)"}],
+      [{"lit": "(("}, {"nt": "cexpr"}, {"lit": " * "}, {"nt": "cexpr"}, {"lit": ") % 30001)"}]
+    ],
+    "acell": [
+      [{"lit": "A[0]"}], [{"lit": "A[1]"}], [{"lit": "A[2]"}], [{"lit": "A[3]"}],
+      [{"lit": "A[4]"}], [{"lit": "A[5]"}], [{"lit": "A[6]"}], [{"lit": "A[7]"}],
+      [{"lit": "*p"}], [{"lit": "*q"}]
+    ],
+    "lit": [[{"lit": "0"}], [{"lit": "1"}], [{"lit": "7"}], [{"lit": "100"}], [{"lit": "29999"}]]
+  }
+}
