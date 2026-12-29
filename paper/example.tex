@@ -50,6 +50,7 @@ expressions for compiler testing.
 <stmts>     ::= <block-item>         | f,d = s
             |   <block-item> <stmts> | f = s.f + (ss.f \ s.d)
                                        d = s.d + ss.d
+                                       reject if overlap(d)
 <block-item>::= <declaration> | <statement>
 <statement> ::= <e> ";"
             |   "{" <stmts> "}"      | f = ss.f, d = {}
@@ -65,8 +66,8 @@ expressions for compiler testing.
 fragments and their $f$ (free variables) and $d$ (declarations) attributes; arrows
 point from children to parents. The declaration discharges the statement's free
 \texttt{a}, yielding $f=\emptyset$ at the root. (b) Core scriptsize-C productions
-and synthesis rules; $+$ denotes set union. A sequence is rejected when its items
-declare the same name. The full benchmark also includes
+and synthesis rules; $+$ denotes set union. In the sequence rule, $s$ is the first
+block item and $ss$ the remaining statements. Here \texttt{overlap(d)} means that $s.d$ and $ss.d$ intersect; the rule rejects such sequences. The full benchmark also includes
 multi-digit integers and control flow.}
 \label{fig:ssc}
 \end{figure}
@@ -79,9 +80,9 @@ might track the current environment, solve constraints, search, or repair its ou
 bottom-up.
 
 \paragraph{How \tool proceeds bottom-up.} \tool builds \emph{fragments} from the bottom and
-records on each the obligations it still carries, as two set-valued attributes: $\mathit{free}$,
-the variables it \emph{uses but has not declared}, and $\mathit{decls}$, the variables it
-\emph{declares}. Each production computes a fragment's attributes from its children's, by the
+summarizes each with two set-valued attributes: $\mathit{free}$, the variables whose
+declarations it still needs from its context or an earlier statement, and $\mathit{decls}$,
+the variables it declares in its current scope. Each production computes a fragment's attributes from its children's, by the
 synthesis rules beside the grammar (Fig.~\ref{fig:ssc}b); \S\ref{sec:approach:attr} states them
 formally as one $\mathit{synth}_p$ per production, mapping the children's attributes to the
 parent's, or to $\bot$ when they are incompatible.

@@ -10,9 +10,10 @@ complete input is emitted only when those obligations are discharged, as in the
 scriptsize-C example (\S\ref{sec:example}). The purpose of the discipline is to make
 \emph{non-local} semantic constraints (scope, type-correctness, freedom from undefined
 behavior) hold \emph{by construction} as fragments combine, so that \tool needs neither ISLa's
-constraint solver nor Fandango's evolutionary search nor a seed corpus. A fragment's validity is
-decided by a check on its synthesized attribute, constant-time for the bitmask and integer-interval
-representations we use; an inadmissible composition is discarded, never solved or repaired. Because the same attribute is \emph{stored with} the fragment, it also
+constraint solver nor Fandango's evolutionary search nor a seed corpus. A synthesis rule checks whether a proposed composition is admissible and computes its summary.
+The checks take constant time for the fixed-size bitmask and integer-interval representations we use;
+an inadmissible composition is discarded, never solved or repaired. A retained fragment may still
+carry obligations that a later composition must discharge. Because the same attribute is \emph{stored with} the fragment, it also
 makes the fragment reusable across inputs, the one engine serving every format
 (\S\ref{sec:approach:effort}).
 
@@ -37,16 +38,26 @@ synthesized attributes is \emph{S-attributed}, the form our title names. The res
 with the fragment and reused when it participates in another composition. A predicate $\textsc{Valid}$ on
 $\mathit{Attr}(\langle\mathit{start}\rangle)$ marks the complete inputs.
 
-\paragraph{The attribute theory and how the generator uses it.} We call the triple
+\paragraph{The attribute theory and how the generator uses it.} We call the tuple
 \[
-  \mathcal{T} \;=\; \bigl(\mathit{Attr},\; \{\mathit{synth}_p\}_{p\in P},\; \textsc{Valid}\bigr)
+  \mathcal{T} \;=\; \bigl(\mathit{Attr},\; \{\mathit{synth}_p\}_{p\in P},\; \textsc{Valid},\; \mathit{Complete}\bigr)
 \]
-(the attribute domain, the per-production synthesis rules, and the validity predicate, together with a
+(the attribute domain, per-production synthesis rules, validity predicate, and a
 \emph{completion policy} that assembles complete inputs from stored fragments) the language's
-\emph{attribute theory}. The attribute theory is the \emph{only} language-specific parameter of \tool.
-The fixed engine saturates a fragment store and treats attributes as opaque: during saturation it applies $\mathit{synth}_p$ to selected children and discards a composition returning $\bot$. The language-specific completion policy assembles the final output (Alg.~\ref{alg:alki}). The interface does not automatically check the policy's output against $\textsc{Valid}$: the policy must preserve the intended constraints itself. Instantiating a new language is therefore
-supplying a new $\mathcal{T}$ and nothing else: the same engine serves scriptsize-C's scope constraints,
-the five RQ1 formats, and the C-subset fragment of \S\ref{sec:eval:realc} without modification. The correctness contract is conditional on the theory and its completion policy. For each production, a soundness argument must show that its synthesized summary correctly describes every fragment it accepts, assuming the child summaries are correct. The completion policy must preserve those invariants and emit only inputs satisfying $C$. These obligations imply $C$ for emitted inputs by induction over their construction; they do not follow automatically from the engine interface. The engine samples candidate combinations and discards incompatible ones, but does not backtrack over committed output.
+\emph{attribute theory}. Everything language-specific---including the completion policy---lives in the attribute theory; the engine itself is fixed across languages.
+The engine saturates a fragment store and treats attributes as opaque. It applies $\mathit{synth}_p$
+to selected children and discards a composition returning $\bot$. The completion policy assembles
+the final output (Alg.~\ref{alg:alki}); the engine does not automatically check that output against
+$\textsc{Valid}$. The same engine serves scriptsize-C, the other RQ1 formats, and the C subset in
+\S\ref{sec:eval:realc}, each with its own theory.
+
+The guarantee depends on the theory and its completion policy. Let $C$ be an intended constraint on
+complete inputs. For each production, a soundness argument must show that the synthesized summary
+correctly describes the accepted fragment, assuming its children's summaries are correct. The
+completion policy must preserve these invariants and emit only inputs satisfying $C$. Together,
+these obligations imply $C$ by induction over construction; the engine interface does not establish
+them automatically. The engine samples combinations and discards incompatible ones, without
+backtracking over committed output.
 
 This discipline applies to constraints expressible by the chosen bottom-up attribute rules and
 completion predicate. Constraints that depend on surrounding context require an appropriate
@@ -139,10 +150,9 @@ made safe \emph{in the fragment's own construction}, on unsigned operands whose 
 divisor is forced nonzero (\texttt{$e$ / (($d$)\,|\,1u)}), a shift amount is masked to the width
 (\texttt{$e$ << ($k$\,\&\,31u)}), and an index is reduced modulo the array length
 (\texttt{arr[(unsigned)($e$) \% $n$]}). The theory also uses unsigned operations and range-reduced long operands. Some floating-point expressions use bounded operands before conversion to integer; other patterns copy floating-point bytes into an unsigned value. These choices rely on the implementation and target assumptions, including integer widths and GCC vector extensions. These rules target the listed UB sources; a complete guarantee also depends on the environment and other constructs. The completion policy routes selected generated state to a final checksum. This is intended to retain useful computation, but it does not prove that every generated value influences the checksum, that the sink is reached, or that computation survives optimization; the tuned C generator's experiment observes elimination of complex arithmetic. This argument covers only the \emph{modeled} sources above and says nothing
-about UB it does not model. Over the characterization sample of $\charN{}$ programs, no UBSan+ASan counterexample
-appears under either gcc or clang ($\charUBn{}$ runtime checks, sanitizer-clean rate $\charUBfree{}$,
-Wilson CI $\charUBci{}$; \S\ref{sec:eval:char}), corroborating the construction but not proving defined
-execution for every program.
+about UB it does not model. Separately, in the tuned C generator's characterization sample of
+$\charN{}$ programs, no UBSan+ASan counterexample appears under either gcc or clang ($\charUBn{}$ runtime checks, sanitizer-clean rate $\charUBfree{}$,
+Wilson CI $\charUBci{}$; \S\ref{sec:eval:char}).
 
 \subsection{Component storage and sharing}
 \label{sec:approach:dag}
@@ -248,13 +258,13 @@ differential gcc/clang checksum for liveness; (2)~have an LLM generate the synth
 policy, or emitter from the grammar and that objective; (3)~keep the result only when it passes the
 oracle. Table~\ref{tab:effort} gives the per-format size.
 
-For C, where no reference grammar reaches deep compiler code, the protocol iterates under coverage:
+For the tuned C generator, the development protocol iterates using coverage feedback:
 each round generates programs, measures gcc coverage, and an \emph{independent}, per-round-isolated,
 read-only LLM analyzer proposes a structured list of missing constructs (each with an example and the
 pass it targets) to add before the next round. This loop is scripted and released with the artifact.
-Because it optimizes coverage on the measured compiler, we read RQ2's absolute numbers as reach on that
-development target; a held-out gcc version shows the \emph{relative} standing is preserved, so it is not an
-artifact of the tuned build (\S\ref{sec:eval:gen:cov},~\S\ref{sec:eval:threats}).
+Because development used coverage on the measured compiler, we interpret RQ2's absolute numbers as reach on that
+development target. The relative standing also holds on a held-out gcc version, although that does not rule out
+overfitting to the development target (\S\ref{sec:eval:gen:cov},~\S\ref{sec:eval:threats}).
 
 We document but do not evaluate this protocol: no controlled success rate, and the per-rule generation
 prompts were unlogged, so the reproducible artifact is the released rules that pass the oracles, not the

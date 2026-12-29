@@ -16,68 +16,46 @@ construct absent from the seed. Generation offers a complementary route. Given a
 constructs, it can build new inputs without a seed corpus; those inputs can also provide
 starting points for mutation.
 
-Generating valid inputs is hard because validity is layered, and each layer couples parts of the
-input that are far apart. Beyond syntax, a program must use each variable only where it is in scope
-and already declared; it must be type-correct; and, to serve differential testing, it must be free
-of the undefined behavior a compiler is licensed to compile to any result at all. For a from-scratch
-generator there is no seed to inherit these non-local couplings from, so it must manufacture validity
-rather than preserve it. Existing grammar-based generators pair a grammar with semantic constraints
-and satisfy them per input by a solver or search. ISLa~\cite{isla} uses an SMT solver; Fandango~\cite{fandango} uses evolutionary search and
-permits constraints written with Python and its libraries; and Breccia~\cite{breccia}, the one
-recent system aimed squarely at this problem, compiles a functional DSL to Egglog (Datalog with
-equality saturation) and enumerates typed terms by logical satisfaction, its ``bottom-up'' being
-Datalog's fixpoint evaluation (which retains all generated terms in memory), not fragment
-composition. We instead design compositional summaries and completion policies that preserve
-selected constraints during construction. This can avoid per-input search, but requires the author
-to design and validate rules and does not automatically support every constraint Fandango can express.
+Generating valid inputs is hard because semantic constraints couple distant parts of an input.
+A program must use variables in scope and with compatible types; differential compiler testing
+also requires avoiding undefined behavior. A generator must establish these properties as it
+constructs an input. ISLa~\cite{isla} and Fandango~\cite{fandango} pair grammars with constraints
+and satisfy them per input using an SMT solver or evolutionary search, respectively. Fandango's
+constraints can also use Python and its libraries. Our alternative avoids per-input solving, at the
+cost of designing and validating language-specific construction rules.
 
-We present \tool, a generator based on an S-attributed grammar. Each fragment carries
-synthesized attributes recording what it provides and what it still needs. For example, a
-statement that uses \texttt{x} records that it needs a declaration of \texttt{x}; placing a
-declaration before it discharges that need. Composition propagates remaining needs and rejects
-incompatible fragments, such as two declarations of the same variable in a scope. A complete
-input is emitted only when its obligations are met. For the constraints encoded in the grammar,
-this produces valid inputs with no SMT solver, no backtracking search, and no seed corpus: validity by
-construction. (Compatibility is a check on the synthesized attribute, constant-time for the representations
-we use, namely bitmasks and integer intervals; an incompatible composition is \emph{discarded}, never
-repaired by a solver or by backtracking over committed structure.) A dictionary indexed by grammar
-nonterminal holds fragments for reuse across inputs.
+We present \tool, a bottom-up generator based on an S-attributed grammar. Each fragment carries
+a reusable summary of what it provides and what it still needs. For example, a statement using
+\texttt{x} needs a declaration of \texttt{x}; composing it after a declaration discharges that
+need. Synthesis rules combine the children's summaries, propagate remaining needs, and reject
+incompatible combinations, such as duplicate declarations in a scope. A completion policy assembles
+finished inputs while preserving the intended constraints. The resulting guarantee depends on the
+correctness of these rules and the policy. For the constraints they encode, construction requires no
+SMT solver, evolutionary search, backtracking over committed output, or seed corpus. Fragments and
+their summaries are stored by grammar nonterminal for reuse across inputs.
 
-\tool uses a \emph{single fixed engine}---the language-independent component that composes attributed grammar
-fragments and accepts or rejects each composition by checking its synthesized attributes, reused unchanged
-across languages with only the attribute theory swapped---to discharge selected non-local
-semantic constraints (scope, type-correctness, and undefined-behavior-freedom alike) \emph{by
-construction during composition}, with no solver, no backtracking, and no seed. It does so by carrying
-validity as a \emph{synthesized} summary stored on each fragment, so validity composes and fragments
-reuse. The ingredients have precedent: Knuth introduced synthesized attributes~\cite{knuth-attr}, and Randoop composes Java call sequences from a type-indexed pool~\cite{randoop}. We combine attribute summaries with a reusable, nonterminal-indexed fragment store and language-specific completion policies. ISLa~\cite{isla}, Fandango~\cite{fandango}, Breccia~\cite{breccia}, and Llull~\cite{llull} take different approaches to satisfying constraints; CSmith~\cite{csmith} and YARPGen~\cite{yarpgen} are C-specific generators.
+The \emph{shared engine} composes fragments and checks their attributes; it is reused across
+languages. A language supplies an \emph{attribute theory}: the summary domain, production-specific
+synthesis rules, validity predicate, and completion policy (\S\ref{sec:approach:attr}). This design
+combines established ideas, including synthesized attributes~\cite{knuth-attr} and component-pool
+reuse~\cite{randoop}. It does not eliminate language-specific engineering: constraints that are
+hard to summarize may require procedural construction or may not suit the approach.
 
-What is parametric is the \emph{attribute theory} (\S\ref{sec:approach:attr}): the attribute domain,
-synthesis rules, and validity predicate for one language. The engine treats an attribute as opaque, so a
-new language is supplied as one attribute theory and nothing else. The same engine realizes all five
-grammar formats and, by swapping only the attribute theory, a substantial C-subset fragment (signed and
-unsigned integers, arrays, structs, and GCC vectors). Its rules enforce type-correctness and freedom from the
-\emph{modeled} sources of undefined behavior by construction; across a $30{,}000$-program sample \texttt{gcc} and
-\texttt{clang} accept every program and a runtime prefix is sanitizer-clean (\S\ref{sec:eval:realc}). Correctness
-is conditional on the theory and completion policy, not a proof of full C semantics.
-For compiler coverage we run \tool's C-subset generator in a separate performance-tuned codebase
-applying the same discipline to C (\S\ref{sec:approach:effort}); the engine alone, given only a C-subset
-attribute theory, generates compilable C and reaches compiler code (\S\ref{sec:eval:realc}).
+We instantiate the shared engine for five input formats and for a C subset with integers, arrays,
+structs, and GCC vectors. The C theory tracks types and value ranges, while its completion policy
+supplies declarations, initialization, and a program template. The rules target type correctness and
+the modeled sources of undefined behavior; compiler and sanitizer checks corroborate the implementation
+but do not prove full C correctness (\S\ref{sec:eval:realc}). We also evaluate a separate,
+performance-tuned C generator that applies the same discipline. Its results characterize that
+implementation, not the shared engine alone (\S\ref{sec:approach:effort}).
 
-The solver-free discipline is also far faster than the solver- and search-based baselines: \tool produces
-valid scriptsize-C about $1{,}150\times$ Fandango's \emph{estimated} valid-input rate, at $100\%$ versus
-$94.6\%$ validity (\S\ref{sec:eval:rq1}), and emits $30{,}000$ feature-rich C-subset programs without a seed,
-each accepted by \texttt{gcc} \emph{and} \texttt{clang} and sanitizer-clean on a runtime sample ($100\%$, Wilson
-CI $[99.7,100]$; \S\ref{sec:eval:char}). Among the generation policies we measured, bottom-up composition has a
-concrete advantage on \emph{synthesized} obligations: freedom from signed overflow is a property of the composed
-whole, which bottom-up composition discharges as it builds, whereas the top-down policies we measured either
-forfeit validity or reintroduce per-node search. We scope this to those policies, not to a necessity of
-direction (\S\ref{sec:eval:abl}).
-
-\paragraph{Evaluation.} We evaluate \tool against five fuzzers (the grammar-based ISLa and
-Fandango, and the compiler fuzzers YARPGen, Kitten, and MetaMut) on five input formats and a production
-compiler. On scriptsize-C, \tool produces valid inputs at approximately $1{,}150\times$ Fandango's
-estimated valid-input rate, with $100\%$ validity versus $94.6\%$ and higher $k$-path diversity
-(\S\ref{sec:eval:rq1}); across the other four formats, validity is $98$--$100\%$.
+\paragraph{Evaluation.} We compare \tool with ISLa and Fandango across five formats and with
+Fandango and YARPGen on compiler coverage. On scriptsize-C, \tool produces valid inputs at
+approximately $1{,}150\times$ Fandango's \emph{estimated} valid-input rate under the reported harnesses, with $100\%$ validity
+versus $94.6\%$; validity is $98$--$100\%$ on the other four formats and $k$-path diversity is higher on four
+of the five (\S\ref{sec:eval:rq1}). A $30{,}000$-program sample from the tuned C generator is accepted
+by both \texttt{gcc} and \texttt{clang}; the runtime sample is sanitizer-clean (Wilson CI
+$[99.7,100]$; \S\ref{sec:eval:char}).
 
 \begin{bugfinding}
 For bug-finding, the other generators set the bar at zero: Fandango, ISLa, and YARPGen produce no
@@ -92,12 +70,10 @@ new defect. We read this bounded negative result (scoped to the tested oracles, 
 families, and budgets) as consistent with saturation on a fixed adversarial-construct set rather
 than as an intrinsic limit of the method (\S\ref{sec:eval:wild}).
 \end{bugfinding}
-For compiler testing, Alki's tuned C generator---a performance-optimized implementation of the same
-discipline---reaches more GCC coverage than the dedicated fuzzer YARPGen and than Fandango
-(\S\ref{sec:eval:gen:cov}). The controlled same-grammar comparison is narrower: the generic engine ties a
-syntax-only Fandango baseline and the C saturation runs rejected no candidate through an attribute rule, so we
-attribute the lead to the richer grammar and program distribution under the same discipline, not to the attribute
-checks in isolation.
+For compiler testing, the tuned C generator reaches more GCC coverage than YARPGen and Fandango
+(\S\ref{sec:eval:gen:cov}). In the controlled same-grammar comparison, the shared engine and a syntax-only Fandango baseline reach
+similar coverage; the C saturation runs reject no candidate through an attribute rule. The comparison does
+not establish how much of the tuned generator's lead comes from the attribute discipline.
 
 \paragraph{Contributions.}
 \begin{itemize}
@@ -107,14 +83,13 @@ checks in isolation.
     realizes it across five grammar formats with modest per-format code, and we quantify its reuse
     and limitations: procedural construction for constraints such as tar's checksum, and the cost of the
     dedicated codebase behind the C-subset generator (\S\ref{sec:approach:effort}).
-  \item A characterization of the C-subset generator over $30{,}000$ programs (feature incidence; nested
-    checked/compiled/executed populations; UB-free corroboration with a confidence interval) and an
+  \item A characterization of the tuned C generator over $30{,}000$ programs (feature incidence; nested
+    checked/compiled/executed populations; sanitizer results with a confidence interval) and an
     evaluation of validity, throughput, and $k$-path diversity against grammar-based generators across five
     formats, with ablations that separate environment-tracking from generation \emph{direction} and isolate
     \emph{fragment reuse} as one contributor to throughput, each mechanism measured against a controlled
     generator rather than a solver (\S\ref{sec:eval:char},~\S\ref{sec:eval:abl}).
-  \item A compiler-coverage evaluation of Alki's C generation in two implementations of the same discipline:
-    the tuned C generator reaches more of a production compiler than the dedicated fuzzer YARPGen and than
-    Fandango, while a controlled same-grammar comparison scopes the gain to the grammar and discipline rather
-    than the attribute checks in isolation (\S\ref{sec:eval:gen:cov}).
+  \item A compiler-coverage evaluation of Alki's C generation---in two implementations of the same
+    discipline---against YARPGen and Fandango, including a controlled same-grammar comparison that isolates
+    the attribute checks' contribution to coverage (\S\ref{sec:eval:gen:cov}).
 \end{itemize}

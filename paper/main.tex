@@ -87,28 +87,25 @@ variable before use to type-correctness and freedom from undefined behavior. Gra
 generators that take on such constraints discharge them per input with an SMT solver (ISLa) or
 evolutionary search (Fandango). We present \tool, which instead builds inputs bottom-up from an
 S-attributed grammar. Each fragment carries synthesized attributes recording what it provides
-and what it needs; composition propagates or discharges those needs, deciding each by an attribute
-check (constant-time for the bitmask and integer-interval representations we use) rather than by solving.
+and what it needs; composition propagates or discharges those needs, deciding each by a constant-time
+attribute check (bitmasks and integer intervals) rather than by solving.
 The resulting inputs satisfy the constraints encoded in the grammar with no SMT solver, no evolutionary or
 backtracking search, and no seed corpus: validity by construction. Unlike the bespoke generators that also
 avoid a solver, the engine is grammar-parametric, a language supplied as one attribute theory and
 demonstrated on inputs as hard as C. For a supported C subset, the theories combine type and value-range summaries with language-specific completion policies.
 
 We compare \tool with the grammar-based generators ISLa and Fandango across five input formats. It is far
-faster at producing valid inputs: on scriptsize-C about $1{,}150\times$ Fandango's \emph{estimated} valid-input
-rate, at $100\%$ versus $94.6\%$ validity and higher $k$-path diversity, and $98$--$100\%$ validity on the
-other four formats. The same engine, given only a new attribute theory, generates a substantial C subset
-undefined-behavior-free by construction: a $30{,}000$-program sample is accepted by \texttt{gcc} and
-\texttt{clang} and is sanitizer-clean on a runtime prefix (empirical corroboration, not a proof of complete C
-semantics). For compiler testing, Alki's tuned C generator---the same discipline in a performance-optimized C
-implementation---reaches more GCC coverage than the dedicated fuzzer YARPGen and than Fandango; on an identical
-grammar and template the generic engine matches a syntax-only baseline, so we attribute the lead to the grammar
-and discipline rather than to the attribute checks in isolation.
+faster at producing valid inputs under the reported harnesses: on scriptsize-C about $1{,}150\times$ Fandango's \emph{estimated} valid-input
+rate, at $100\%$ versus $94.6\%$ validity, with $98$--$100\%$ validity on the other four formats and higher
+$k$-path diversity on four of the five. The shared engine also generates a C subset using a new attribute theory whose rules target modeled sources of
+undefined behavior. Separately, a $30{,}000$-program sample from the tuned C generator is accepted by
+\texttt{gcc} and \texttt{clang}; a runtime sample is sanitizer-clean. These checks corroborate the constructions
+but do not prove complete C semantics. For compiler testing, the tuned C generator reaches more GCC coverage than YARPGen and Fandango; on an identical grammar and template the shared engine matches a syntax-only baseline, so this coverage reflects the grammar and program distribution, not the attribute checks.
 
 % Bug-finding abstract sentences DEFERRED (inconclusive results; Fandango reports no bug-finding).
 % Restore alongside \includecomment{bugfinding}.
 Overall, carrying validity as synthesized summaries lets one solver-free, grammar-parametric engine produce
-semantically constrained inputs at scale, from five everyday formats to an undefined-behavior-free C subset,
+semantically constrained inputs at scale, across five formats and a C subset,
 with no seed corpus.
 
 \end{abstract}

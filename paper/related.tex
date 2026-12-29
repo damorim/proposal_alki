@@ -19,7 +19,7 @@ so each new language is a new generator. Intermediate points exist: attribute gr
 derivations~\cite{duncan-ag,burgess-ag}, and a constructive range-aware top-down policy stays valid without
 a solver (our own ablation, \S\ref{sec:eval:abl}); but each still authors its constraint logic per
 language or per constraint. What distinguishes \tool is not any single column but that one fixed engine
-obtains validity and undefined-behavior-freedom \emph{by construction} across grammars, with a reusable
+constructs inputs satisfying the constraints modeled by each theory, with a reusable
 store, so a new language is one attribute theory rather than a new solver invocation, a new procedural
 generator, or hand-authored per-constraint productions. The shared engine's C instantiation demonstrates a substantial language-specific theory and completion policy, rather than eliminating language-specific engineering (\S\ref{sec:eval:realc}).
 

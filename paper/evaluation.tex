@@ -40,7 +40,12 @@ generator}: a separate, performance-optimized C generator that applies the same 
 discipline in dedicated code, reusing none of the engine and not derived from it automatically
 (\S\ref{sec:eval:realc},~\S\ref{sec:approach:effort}). We then answer the three research questions.
 
-\paragraph{Implementations.} \tool's shared engine composes attributed fragments for the five grammar subjects and for C. Each language supplies synthesis rules and a completion policy (\S\ref{sec:approach:attr}). RQ2 also includes the separate tuned C generator (\S\ref{sec:approach:effort}); RQ3 uses controlled microbenchmarks.
+\paragraph{Implementations and evidence.} The shared engine composes attributed fragments for the five
+RQ1 formats and for C, using language-specific synthesis rules and completion policies
+(\S\ref{sec:approach:attr}). Its C characterization and controlled same-grammar coverage comparison
+are reported in \S\ref{sec:eval:realc} and RQ2. The separate tuned C generator uses dedicated code;
+its $30{,}000$-program characterization is reported in \S\ref{sec:eval:realc}, and its coverage is
+compared with YARPGen and Fandango in RQ2. RQ3 uses controlled microbenchmarks.
 
 \begin{bugfinding}
 \paragraph{Bug-finding (deferred).} With a separate C-subset generator built on the same bottom-up
@@ -126,10 +131,8 @@ that triggers an enormous allocation is bounded rather than skewing the run.
 algorithm, not parallelism. We ran \tool and Fandango live on one core of a single workstation (10-core
 Apple M5, $32$\,GB RAM) over the same ten seeds, a same-host comparison; ISLa's figures are from its
 published transcript on different hardware. The RQ2 coverage experiment runs on a Linux x86\_64 server
-with an instrumented gcc build, whose parallelism speeds the measurement, not any one generator. The
-implementation and all scripts will be released as an artifact (anonymized for review), including the
-RQ1 driver, the coverage-extraction scripts, and a manifest mapping each figure and table to its code,
-configuration, and raw per-trial data.
+with an instrumented gcc build, whose parallelism speeds the measurement, not any one generator. The draft is accompanied by source, experiment scripts, and available result summaries. A full
+claim-to-data manifest and a public anonymous artifact remain to be prepared.
 
 \subsection{The Real-C Generator and the Shared Engine}
 \label{sec:eval:realc}
@@ -150,11 +153,11 @@ $\featArray{}$, pointers $\featPointer{}$, \texttt{struct} $\featStruct{}$, floa
 GCC vectors $\featVector{}$, \texttt{\_\_int128} $\featWideint{}$, recursion $\featRecursion{}$, among
 others. They are emitted at $\charTput{}$ programs/s on one thread. An UBSan+ASan runtime check under both compilers
 over $\charUBn{}$ executed programs finds no counterexample (sanitizer-clean $\charUBfree{}$, Wilson CI
-$\charUBci{}$, corroboration of the construction, not proof).
+$\charUBci{}$).
 
 \paragraph{The shared engine on C.} The preceding characterization describes the separate tuned C generator. We now examine whether the
-generality claim of \S\ref{sec:approach:attr} (that the attribute theory is the \emph{only}
-language-specific parameter) holds on the shared engine itself: the same engine that drives the five grammar
+generality claim of \S\ref{sec:approach:attr} (that everything language-specific lives in the attribute
+theory, leaving the engine fixed) holds on the shared engine itself: the same engine that drives the five grammar
 formats, byte for byte, also generates a substantial C-subset fragment when given nothing but a new attribute
 theory.
 
@@ -306,16 +309,20 @@ dedicated C compiler fuzzer with its own grammar and program distribution.}
 \toprule
 Generator & middle & back & middle+back & s.d. \\
 \midrule
+\multicolumn{5}{l}{\emph{Cross-generator (each tool's own grammar and distribution)}}\\
 Alki (tuned C generator)                     & 112,840 & 57,367 & 170,208 & 352 \\
 YARPGen                                        & 104,245 & 55,999 & 160,244 & 353 \\
-Fandango (syntax only)                        &  87,622 & 52,088 & 139,710 &  80 \\
+\midrule
+\multicolumn{5}{l}{\emph{Same grammar and template (isolates the attribute checks)}}\\
 Alki (generic engine, \textsc{RealC} theory) &  85,779 & 52,072 & 137,851 & 1{,}050 \\
+Fandango (syntax only)                        &  87,622 & 52,088 & 139,710 &  80 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Results.} In the optimizer-relevant stages, Alki's tuned C generator reaches the most coverage
-(Table~\ref{tab:c-coverage}): $170{,}208$ middle+back locations, ahead of the dedicated fuzzer YARPGen
+\paragraph{Results.} The tuned C generator reaches the most coverage, while the controlled comparison
+shows similar coverage with and without the shared engine's attribute checks. In the optimizer-relevant
+stages (Table~\ref{tab:c-coverage}), the tuned generator reaches $170{,}208$ middle+back locations, ahead of the dedicated fuzzer YARPGen
 ($160{,}244$; $1.06\times$) and well ahead of Fandango ($139{,}710$), at low variance (s.d.\ $352$). Because the
 tuned generator applies the same bottom-up, valid-by-construction discipline as the generic engine
 (\S\ref{sec:approach:effort}), this is a compiler-coverage result for the Alki approach, reached with no seed
@@ -326,9 +333,8 @@ template, the generic engine ($137{,}851$) and the syntax-only Fandango baseline
 the same coverage ($0.99\times$), and instrumenting saturation under the same three seeds recorded no rejection
 among $47{,}434$--$47{,}657$ synthesis-rule calls per seed (excluding other pool exclusions such as length limits
 and duplicate fragments). On that grammar the attribute checks are never the binding constraint, so its coverage
-reflects the grammar and template rather than the checks; we therefore read the tuned generator's lead as coming
-from its richer grammar and program distribution under the same discipline, not from the attribute mechanism in
-isolation. The checks can bind: extending the grammar with $\pm(2^{31}{-}1)$ signed literals makes the C theory
+reflects the grammar and template rather than the checks; the tuned generator's richer grammar and program distribution may contribute to its lead. This comparison
+does not determine how much the attribute discipline contributes. The checks can bind: extending the grammar with $\pm(2^{31}{-}1)$ signed literals makes the C theory
 reject 32--34 candidate compositions per seed whose inferred intervals may leave the signed range, and auditing
 this path surfaced a bug (a conditional expression summarized both branches as $[-30000,30000]$ even when one was
 wider), which we fixed to take the union of branch intervals.
@@ -597,7 +603,7 @@ the generation discipline.
 \paragraph{External.} RQ1 uses the five Fandango subjects, so results may not generalize to other
 formats. RQ2's absolute coverage is measured on one compiler (gcc~11.4), which the tuned C generator was refined
 against using coverage feedback during development, so the absolute location counts are specific to that target.
-We guard against overfitting with a held-out gcc~$\coHeldoutVer{}$ the generator was never tuned on: the
+We also measure a held-out gcc~$\coHeldoutVer{}$ that was not used for tuning: the
 \emph{relative} standing against the generative baseline YARPGen---Alki's tuned generator ahead of it---is
 preserved on that version, though we have not tested other architectures.
 Basename-based coverage keys can merge different source files, and historical shared-engine coverage logs do not
