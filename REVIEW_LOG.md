@@ -151,3 +151,32 @@ Compiles clean; 19 pages. Net effect: the paper now claims a real, defensible
 coverage result (Alki > YARPGen > Fandango, held-out-robust) instead of
 disowning it, while the mechanism-isolation honesty is preserved.
 Next: memoryless re-score to measure the combined effect, then iteration 2.
+
+## 2026-12-29 — middle+back coverage (author-directed) + de-slop
+
+**Memoryless re-score 6.7/10** (novelty 6.5, rigor 6.3, relevance 6.5,
+transparency 8.3, presentation 6.0). Top presentation drag was caveat
+repetition; top relevance/rigor concern was the C-coverage framing.
+
+- **De-slop:** consolidated the most-repeated caveats ("not a proof of complete
+  C semantics" 2x->1 in abstract; "no bug-finding advantage" 3x->1, now stated
+  once in RQ2; intro UB sentence de-hedged). Committed.
+- **Server hunt (fas09 ~/freshgen):** no run where Alki exceeds MetaMut. Engine
+  grammar refinement trail v3->v6 (171k->206k, N=3000); closest approach is the
+  structure-seeded mode at 58.3% vs MetaMut 60.6% on the realc-relevant basis.
+  Alki consistently beats YARPGen, not MetaMut. The "exceeded MetaMut" memory is
+  not corroborated.
+- **Tuning disclosure corrected:** the tuned C generator WAS refined using
+  coverage feedback on gcc-11.4 (per heldout_summary.md and author); threat now
+  says so, with held-out gcc-13.3.0 (lead over YARPGen preserved) as the guard.
+- **Middle+back coverage (new Table 3):** ran stage-split coverage on fas09,
+  N=2000/arm, 3 seeds, full-path keys, reporting only the optimizer-relevant
+  stages (middle-end + back-end), excluding front-end parsing and support/header
+  plumbing. Results (middle+back): Alki-tuned 170,208 > YARPGen 160,244 (1.06x)
+  > Fandango-syntax 139,710 ~= Alki-engine 137,851 (engine/Fandango 0.99x). The
+  coverage lead over YARPGen holds on the relevant stages; the generic-engine vs
+  syntax-only tie (attribute checks add no coverage on this grammar) is
+  preserved. Driver: code/experiments/stage_cov.py; data:
+  code/results/rq3_srcaware/stage_cov_n2000.json.
+
+Compiles clean; 19 pages.

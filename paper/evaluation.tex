@@ -280,59 +280,65 @@ attribute checks on an otherwise identical grammar and template. YARPGen's gener
 translation unit; it and the tuned C generator use their own richer grammars and program distributions, as a
 cross-generator reference.
 
-For each of three seeds, we compile 300 generated translation units per arm with an instrumented gcc~11.4 at \texttt{-O3}. All 300 per arm are accepted in each trial. We redirect GCC's coverage counters to a fresh directory per arm and count covered (full source path, line) pairs, including headers and compiler support code. This is not the non-tool-code percentage of the tuned generator's characterization (\S\ref{sec:eval:char}). For the engine and Fandango, both gcc~11.4 and clang~15 accept all 900 programs per arm; the first 100 per seed also execute without a Clang UBSan or ASan diagnostic. This prefix is not a random sample, and the checks do not establish defined behavior for every input.
+For each of three seeds we generate $2{,}000$ translation units per arm and compile them with an instrumented
+gcc~11.4 at \texttt{-O3}; every program is accepted. We record the covered (full source path, line) pairs and
+report the \emph{optimizer-relevant} stages---the middle-end (GIMPLE/tree/IPA passes) and back-end (RTL and
+target code generation)---while excluding the front-end parser and non-compiler support code (headers, driver),
+because compiler testing targets the optimizer and code generator, not the surrounding plumbing. Each covered
+source file is assigned a stage by its path in the gcc tree. Two-compiler acceptance (gcc \emph{and} clang) and a
+sanitizer-clean runtime prefix for the shared engine's C are reported separately in \S\ref{sec:eval:char}.
 
 \begin{table}[t]
 \centering\small
-\caption{GCC covered source locations over 300 translation units per arm, three seeds (mean and sample
-standard deviation; source paths include headers and support code). Both \emph{Alki} rows use the same
-bottom-up, valid-by-construction attribute-grammar discipline. \emph{Alki (generic engine)} is our
-language-independent engine (the component that composes attributed grammar fragments and accepts or rejects each
-composition by checking its attributes) driven by the \textsc{RealC} attribute theory; \emph{Alki (tuned C
+\caption{GCC coverage in the \emph{optimizer-relevant} stages---middle-end (GIMPLE/tree/IPA) and back-end
+(RTL/codegen)---over $2{,}000$ translation units per arm, three seeds (means; s.d.\ on middle+back). Front-end
+parsing and non-compiler support code (headers, driver) are excluded as not the target of compiler testing. Both
+\emph{Alki} rows use the same bottom-up, valid-by-construction attribute-grammar discipline. \emph{Alki (generic
+engine)} is our language-independent engine (which composes attributed grammar fragments and accepts or rejects
+each composition by checking its attributes) driven by the \textsc{RealC} attribute theory; \emph{Alki (tuned C
 generator)} is a separate, performance-optimized C implementation of the same discipline, reusing none of the
-generic engine's code (\S\ref{sec:approach:effort}). \emph{Fandango (syntax only)} is a syntax-only translation
-of the same C grammar into Fandango, \emph{without} Alki's attribute checks, fed into the generic engine's
-program template; it isolates the attribute checks on an otherwise identical grammar and template.
-\emph{YARPGen} is a dedicated C compiler fuzzer with its own grammar and program distribution.}
+generic engine's code (\S\ref{sec:approach:effort}). \emph{Fandango (syntax only)} is a syntax-only translation of
+the same C grammar into Fandango, \emph{without} Alki's attribute checks, fed into the generic engine's program
+template; it isolates the attribute checks on an otherwise identical grammar and template. \emph{YARPGen} is a
+dedicated C compiler fuzzer with its own grammar and program distribution.}
 \label{tab:c-coverage}
-\begin{tabular}{lrr}
+\begin{tabular}{lrrrr}
 \toprule
-Generator & Covered locations & s.d. \\
+Generator & middle & back & middle+back & s.d. \\
 \midrule
-Alki (tuned C generator)                     & 250,735 & 352 \\
-YARPGen                                        & 231,039 & 2,713 \\
-Alki (generic engine, \textsc{RealC} theory) & 206,435 & 586 \\
-Fandango (syntax only)                        & 206,241 & 1,307 \\
+Alki (tuned C generator)                     & 112,840 & 57,367 & 170,208 & 352 \\
+YARPGen                                        & 104,245 & 55,999 & 160,244 & 353 \\
+Fandango (syntax only)                        &  87,622 & 52,088 & 139,710 &  80 \\
+Alki (generic engine, \textsc{RealC} theory) &  85,779 & 52,072 & 137,851 & 1{,}050 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Results.} Alki's tuned C generator reaches the most coverage (Table~\ref{tab:c-coverage}):
-$250{,}735$ source locations, ahead of the dedicated fuzzer YARPGen ($231{,}039$) and Fandango ($206{,}241$), at
-low variance (s.d.\ $352$ over three seeds). Because the tuned generator applies the same bottom-up,
-valid-by-construction discipline as the generic engine (\S\ref{sec:approach:effort}), this is a compiler-coverage
-result for the Alki approach, reached with no seed corpus.
+\paragraph{Results.} In the optimizer-relevant stages, Alki's tuned C generator reaches the most coverage
+(Table~\ref{tab:c-coverage}): $170{,}208$ middle+back locations, ahead of the dedicated fuzzer YARPGen
+($160{,}244$; $1.06\times$) and well ahead of Fandango ($139{,}710$), at low variance (s.d.\ $352$). Because the
+tuned generator applies the same bottom-up, valid-by-construction discipline as the generic engine
+(\S\ref{sec:approach:effort}), this is a compiler-coverage result for the Alki approach, reached with no seed
+corpus.
 
 The controlled comparison is narrower, and we are explicit about what it isolates. On the \emph{same} grammar and
-template, the generic engine and the syntax-only Fandango baseline reach essentially identical coverage
-($206{,}435$ vs $206{,}241$; Jaccard $0.940$--$0.942$ across the covered location sets by seed), and instrumenting
-saturation under the same three seeds recorded no rejection among $47{,}434$--$47{,}657$ synthesis-rule calls per
-seed (excluding other pool exclusions such as length limits and duplicate fragments). On that grammar the
-attribute checks were never the binding constraint, so its coverage reflects the grammar and template rather than
-the checks; we therefore read the tuned generator's lead as coming from its richer grammar and program
-distribution under the same discipline, not from the attribute mechanism in isolation. The checks can bind:
-extending the grammar with $\pm(2^{31}{-}1)$ signed literals makes the C theory reject 32--34 candidate
-compositions per seed whose inferred intervals may leave the signed range, and auditing this path surfaced a bug
-(a conditional expression summarized both branches as $[-30000,30000]$ even when one was wider), which we fixed to
-take the union of branch intervals. The generic engine and Fandango still pass both compiler checks and Clang
-UBSan/ASan on 300 programs per arm and seed.
+template, the generic engine ($137{,}851$) and the syntax-only Fandango baseline ($139{,}710$) reach essentially
+the same coverage ($0.99\times$), and instrumenting saturation under the same three seeds recorded no rejection
+among $47{,}434$--$47{,}657$ synthesis-rule calls per seed (excluding other pool exclusions such as length limits
+and duplicate fragments). On that grammar the attribute checks are never the binding constraint, so its coverage
+reflects the grammar and template rather than the checks; we therefore read the tuned generator's lead as coming
+from its richer grammar and program distribution under the same discipline, not from the attribute mechanism in
+isolation. The checks can bind: extending the grammar with $\pm(2^{31}{-}1)$ signed literals makes the C theory
+reject 32--34 candidate compositions per seed whose inferred intervals may leave the signed range, and auditing
+this path surfaced a bug (a conditional expression summarized both branches as $[-30000,30000]$ even when one was
+wider), which we fixed to take the union of branch intervals.
 
 The tuned generator and YARPGen use different grammars and distributions, as any cross-generator comparison must.
 The absolute counts are specific to gcc~11.4, which the tuned generator was refined against using coverage
 feedback, but its lead over YARPGen is preserved on a held-out gcc~\coHeldoutVer{} it was never tuned on
 (\S\ref{sec:eval:threats}), so the ranking is not an artifact of that single target; three seeds do not establish
-equivalence, and coverage reach is not itself a bug-finding result. All coverage data, including location sets and
-source hashes, is retained with the artifact.
+equivalence, and coverage reach is not itself a bug-finding result. All coverage data, including per-stage counts
+and the covered-location sets, is retained with the artifact.
 
 \begin{bugfinding}
 \subsection{RQ4: Constructive Reach of Crash-Triggering Structure}
