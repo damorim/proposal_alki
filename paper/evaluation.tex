@@ -172,7 +172,7 @@ runs. We generate \rcN{} programs, apply the two-compiler acceptance oracle of \
 
 \paragraph{Results: validity.} Every program is accepted by both compilers (\rcValid{} two-compiler
 validity, Wilson CI \rcValidCI{}) and no sanitizer counterexample appears in the \rcSanN{} runtime checks
-(\rcSan{} sanitizer-clean, CI \rcSanCI{}). A fresh run of the checked-in shared engine on gcc~11.4 and clang~15 accepted all $300$ programs; all $100$ runnable programs in its sanitizer prefix passed Clang UBSan and ASan. These checks corroborate the implementation on the sampled programs; they do not prove absence of unmodeled undefined behavior or establish a complete proof of the theory.
+(\rcSan{} sanitizer-clean, CI \rcSanCI{}). A fresh run of the checked-in shared engine on gcc~11.4 and clang~15 accepted all $300$ programs; all $100$ runnable programs in its sanitizer prefix passed Clang UBSan and ASan. These checks corroborate the implementation on the sampled programs; they do not prove absence of unmodeled undefined behavior.
 
 \paragraph{Results: coverage.} We compare the shared engine with Fandango, YARPGen, and the tuned C generator in RQ2. Earlier shared-engine coverage logs do not pin all revisions and used basename-based source keys; RQ2 instead uses fresh runs and full source paths.
 

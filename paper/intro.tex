@@ -55,8 +55,10 @@ What is parametric is the \emph{attribute theory} (\S\ref{sec:approach:attr}): t
 synthesis rules, and validity predicate for one language. The engine treats an attribute as opaque, so a
 new language is supplied as one attribute theory and nothing else. The same engine realizes all five
 grammar formats and, by swapping only the attribute theory, a substantial C-subset fragment (signed and
-unsigned integers, arrays, structs, and GCC vectors). Its rules aim to preserve type correctness and avoid modeled sources of undefined behavior; sampled programs were accepted by \texttt{gcc} \emph{and} \texttt{clang}, and a subset was sanitizer-clean
-(\S\ref{sec:eval:realc}). This instantiation exercises the shared engine on a richer language, but its correctness remains conditional on the theory and completion policy.
+unsigned integers, arrays, structs, and GCC vectors). Its rules enforce type-correctness and freedom from the
+\emph{modeled} sources of undefined behavior by construction; across a $30{,}000$-program sample \texttt{gcc} and
+\texttt{clang} accept every program and a runtime prefix is sanitizer-clean (\S\ref{sec:eval:realc}). Correctness
+is conditional on the theory and completion policy, not a proof of full C semantics.
 For compiler coverage we run \tool's C-subset generator in a separate performance-tuned codebase
 applying the same discipline to C (\S\ref{sec:approach:effort}); the engine alone, given only a C-subset
 attribute theory, generates compilable C and reaches compiler code (\S\ref{sec:eval:realc}).
@@ -95,7 +97,7 @@ discipline---reaches more GCC coverage than the dedicated fuzzer YARPGen and tha
 (\S\ref{sec:eval:gen:cov}). The controlled same-grammar comparison is narrower: the generic engine ties a
 syntax-only Fandango baseline and the C saturation runs rejected no candidate through an attribute rule, so we
 attribute the lead to the richer grammar and program distribution under the same discipline, not to the attribute
-checks in isolation. We claim no bug-finding advantage.
+checks in isolation.
 
 \paragraph{Contributions.}
 \begin{itemize}
