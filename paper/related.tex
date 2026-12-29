@@ -11,12 +11,9 @@ per-format summaries and completion policies do not automatically provide. \tool
 synthesized summaries with fragments and constructs inputs satisfying the encoded constraints without a
 per-input solver or evolutionary search; EvoGFuzz~\cite{evogfuzz} evolves probabilistic grammars.
 
-Table~\ref{tab:capability} places \tool against the closest approaches on the capabilities that
-distinguish them. The combination matters because it removes a standing tradeoff. The solver- and
+The solver- and
 search-based grammar generators (ISLa, Fandango, Breccia, Llull) are general over grammars but externalize
-validity to a separate engine, so they establish it by per-input solving or search, paying that cost on
-every input, keeping no reusable fragment store, and in practice reaching validity below $100\%$
-(\S\ref{sec:eval:rq1}). The solver-free generators that do build valid, undefined-behavior-free programs by
+validity to a separate engine, so their mechanisms and costs differ from compositional attribute checking. The measured ISLa and Fandango configurations do not establish performance or validity for all such systems (\S\ref{sec:eval:rq1}). The solver-free generators that do build valid, undefined-behavior-free programs by
 construction (CSmith, YARPGen) pay none of that cost but hard-code a \emph{single} language procedurally,
 so each new language is a new generator. Intermediate points exist: attribute grammars guide top-down
 derivations~\cite{duncan-ag,burgess-ag}, and a constructive range-aware top-down policy stays valid without
@@ -24,38 +21,7 @@ a solver (our own ablation, \S\ref{sec:eval:abl}); but each still authors its co
 language or per constraint. What distinguishes \tool is not any single column but that one fixed engine
 obtains validity and undefined-behavior-freedom \emph{by construction} across grammars, with a reusable
 store, so a new language is one attribute theory rather than a new solver invocation, a new procedural
-generator, or hand-authored per-constraint productions. That this is a real capability, not a table of
-checkmarks, is what \S\ref{sec:eval:realc} shows: the same engine, given only a real-C attribute theory,
-reaches \rcEngineOfProc{} of a hand-tuned procedural generator's deep-compiler coverage with no bespoke code: reach
-that the solver-based generators cannot produce and that the procedural ones produce only by being rewritten
-per language.
-
-\begin{table}[t]
-  \centering\small
-  \caption{Capabilities of \tool and the closest generators. \cmark~= yes, \xmark~= no,
-  \pmark~= partial. \emph{by constr.}~= established by construction during generation, rather than by a
-  solver, a search, or post-hoc filtering. \emph{UB-free} is scoped to each tool's modeled semantic
-  subset. \emph{param.}~= one engine drives multiple languages from a grammar, versus a single hard-coded
-  language.}
-  \label{tab:capability}
-  \setlength{\tabcolsep}{4.5pt}
-  \begin{tabular}{l ccccccc}
-    \toprule
-    & \rotbox{solver-free} & \rotbox{search-free} & \rotbox{seedless}
-    & \rotbox{grammar-param.} & \rotbox{valid by constr.} & \rotbox{UB-free by constr.}
-    & \rotbox{reusable store} \\
-    \midrule
-    ISLa~\cite{isla}        & \xmark & \cmark & \cmark & \cmark & \xmark & \xmark & \xmark \\
-    Fandango~\cite{fandango}& \cmark & \xmark & \cmark & \cmark & \xmark & \xmark & \xmark \\
-    Breccia~\cite{breccia}  & \xmark & \cmark & \cmark & \cmark & \xmark & \xmark & \xmark \\
-    Llull~\cite{llull}      & \cmark & \xmark & \cmark & \cmark & \pmark & \xmark & \xmark \\
-    CSmith~\cite{csmith}    & \cmark & \cmark & \cmark & \xmark & \cmark & \cmark & \xmark \\
-    YARPGen~\cite{yarpgen}  & \cmark & \cmark & \cmark & \xmark & \cmark & \cmark & \xmark \\
-    \midrule
-    \tool                   & \cmark & \cmark & \cmark & \cmark & \cmark & \cmark & \cmark \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+generator, or hand-authored per-constraint productions. The shared engine's C instantiation demonstrates a substantial language-specific theory and completion policy, rather than eliminating language-specific engineering (\S\ref{sec:eval:realc}).
 
 \paragraph{Attribute grammars for test generation.} Expressing semantics as attributes is
 Knuth's~\cite{knuth-attr}, and attribute grammars have long driven compiler test

@@ -113,15 +113,4 @@ and generation algorithm.
 
 \subsection{Generating C Programs and Expressions}
 \label{sec:example:realc}
-The same attribute discipline extends to a richer C grammar, where attributes track a type environment and
-value ranges as well as declarations and uses. Expressions draw only on in-scope, type-compatible
-variables, and arithmetic is composed only where the result provably stays in range, so the generator
-constructs programs that are type-correct and free of the undefined behavior those invariants model, by
-construction, with no seed, solver, or repair (\S\ref{sec:eval:gen}). For example, the engine builds nested
-loops over fixed-size arrays and struct fields whose every access and arithmetic step is in-bounds and
-overflow-free, each program accepted by \texttt{gcc} \emph{and} \texttt{clang} and sanitizer-clean
-(\S\ref{sec:eval:realc}). A complementary \emph{structure-seeded} mode applies the same construction to a
-fixed skeleton: it retains a real program's declarations and control-flow shape and refills each expression
-position with a fresh fragment compatible with the hole's required type and the declarations in scope,
-reusing none of the seed's own expression content (\S\ref{sec:eval:gen:cov}).
-
+The same engine also supports a C subset with expressions, statements, arrays, structs, and GCC vectors. Its theory records types and value ranges for selected fragments; a language-specific completion policy supplies a program template and initialized variables. The resulting programs can be compiled by GCC and Clang. The construction is intended to avoid the modeled sources of undefined behavior, but the current evidence does not constitute a complete proof of the template or C semantics (\S\ref{sec:eval:realc}).

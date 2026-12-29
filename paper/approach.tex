@@ -44,18 +44,9 @@ $\mathit{Attr}(\langle\mathit{start}\rangle)$ marks the complete inputs.
 (the attribute domain, the per-production synthesis rules, and the validity predicate, together with a
 \emph{completion policy} that assembles complete inputs from stored fragments) the language's
 \emph{attribute theory}. The attribute theory is the \emph{only} language-specific parameter of \tool.
-The engine (saturation, typed storage, and emission; Alg.~\ref{alg:alki}) is fixed and treats an
-attribute as opaque: it applies $\mathit{synth}_p$ wherever a production composes stored children,
-keeps the result keyed by its attribute, discards any composition that yields $\bot$, and the completion
-policy emits only fragments satisfying $\textsc{Valid}$. Instantiating a new language is therefore
+The fixed engine saturates a fragment store and treats attributes as opaque: during saturation it applies $\mathit{synth}_p$ to selected children and discards a composition returning $\bot$. The language-specific completion policy assembles the final output (Alg.~\ref{alg:alki}). The interface does not automatically check the policy's output against $\textsc{Valid}$: the policy must preserve the intended constraints itself. Instantiating a new language is therefore
 supplying a new $\mathcal{T}$ and nothing else: the same engine serves scriptsize-C's scope constraints,
-the five RQ1 formats, and the real-C fragment of \S\ref{sec:eval:realc} without modification. An
-attribute theory is \emph{sound} for a constraint $C$ when two obligations hold: (i)~every
-$\mathit{synth}_p$ returns $\bot$ for any child combination whose composition would violate $C$, so no
-inadmissible fragment is ever built; and (ii)~$\textsc{Valid}(a)$ holds only if a fragment carrying
-attribute $a$ satisfies $C$, so every emitted input satisfies it. Given (i) and (ii), $C$ holds
-\emph{by construction} for everything \tool emits: the generator never solves, searches, or repairs to
-achieve it.
+the five RQ1 formats, and the C-subset fragment of \S\ref{sec:eval:realc} without modification. The correctness contract is conditional on the theory and its completion policy. For each production, a soundness argument must show that its synthesized summary correctly describes every fragment it accepts, assuming the child summaries are correct. The completion policy must preserve those invariants and emit only inputs satisfying $C$. These obligations imply $C$ for emitted inputs by induction over their construction; they do not follow automatically from the engine interface. The engine samples candidate combinations and discards incompatible ones, but does not backtrack over committed output.
 
 This discipline applies to constraints expressible by the chosen bottom-up attribute rules and
 completion predicate. Constraints that depend on surrounding context require an appropriate
@@ -79,29 +70,23 @@ must be supplied by an enclosing context or an earlier declaration, while $\math
 records names introduced in the fragment's current scope. Each production preserves this
 meaning when its children do, and a sequence with overlapping declarations is rejected.
 Consequently, a complete block with an empty free set satisfies C1 and C2 under these rules.
-This is a guarantee about declaration and scope constraints, not about every C semantic rule.
+This is a guarantee about declaration and scope constraints, not about every C semantic rule. The argument assumes the stated grammar and a completion policy that preserves statement order and emits only closed blocks. For a sequence $s_1;s_2$, the invariant gives $f_1$ as the names needed before $s_1$ and $f_2\setminus d_1$ as the additional names needed before $s_2$; their union is therefore the sequence's requirement. Rejecting $d_1\cap d_2\ne\emptyset$ prevents duplicate declarations in that scope. A block hides its local declarations while preserving its free requirements. Induction over the productions yields the claim for a closed block, subject to the stated rules and implementation correspondence.
 
 \paragraph{Designing attributes for a new format.} An attribute design must, for each constraint,
 (1) define the summary a fragment carries, (2) give a rule computing it at each relevant production,
 including rejection of incompatible children, and (3) state what must hold at the start symbol; a
 fragment still carrying an obligation is completed or not emitted, and the rules must preserve their
-meaning under composition. We do not write these by hand: the author states the constraint and a
+meaning under composition. In our implementation, the author states the constraint and a
 \emph{measurable oracle} for it, an LLM generates the summary, synthesis rules, and completion policy,
 and we accept them only when they pass that oracle (\S\ref{sec:approach:provenance}).
 
-\paragraph{Validating an attribute theory.} We establish the two soundness obligations at two levels.
-At the \emph{construction} level we discharge them by a per-production argument: for each
-$\mathit{synth}_p$ we check that it returns $\bot$ for exactly the child combinations that would violate
-the constraint, and that $\textsc{Valid}$ accepts only satisfying start attributes. For scriptsize-C this
-is the scope reasoning of Fig.~\ref{fig:ssc}; for the real-C fragment it is a value-range
-argument that every arithmetic result provably stays within its type before any operation that could
-overflow, so the rule rejects (\S\ref{sec:eval:realc}). This argument is the guarantee. At the
+\paragraph{Validating an attribute theory.} We assess these obligations with construction arguments and empirical checks.
+At the \emph{construction} level a proof requires an invariant for each production and the completion policy; rejecting every invalid combination is sufficient but not necessary, since outstanding obligations may be discharged later. For scriptsize-C this
+is the scope reasoning of Fig.~\ref{fig:ssc}; for the C-subset fragment it is a value-range
+argument that checks whether selected arithmetic result intervals remain within their types (\S\ref{sec:eval:realc}). The C implementation also requires a separate argument for its completion policy and environment; we do not present a full proof here. At the
 \emph{empirical} level we corroborate the theory on its measurable oracle over a large sample with a
 Wilson confidence interval: compiler acceptance for scope and types, \emph{two} independent front ends
-(\texttt{gcc} and \texttt{clang}) plus UBSan and ASan for value ranges, and a differential checksum for
-liveness. A modeling gap the construction argument missed would surface as a failing sample. The two
-are complementary: the construction argument proves the modeled constraint holds for \emph{all} outputs,
-the empirical check guards against mis-modeling, and neither reaches beyond the modeled constraint: a
+(\texttt{gcc} and \texttt{clang}) plus UBSan and ASan for value ranges, and checksum comparisons on tested executions. A modeling gap may go undetected if the sample or oracle does not exercise it. The two are complementary: a complete construction proof would establish its modeled property for all outputs, while empirical checks can expose some modeling and implementation errors but cannot rule them out. Neither reaches beyond the modeled constraint: a
 theory sound for scope says nothing about types, and compiler acceptance does not establish well-defined
 execution.
 
@@ -115,38 +100,27 @@ Other constraints call for other summaries and completion strategies, and a cons
 cannot be practically summarized may not suit this discipline; the generator enforces only the rules it
 is given, so a missing or incorrect rule is not corrected automatically.
 
-\subsection{A deeper instantiation: type, value-range, and liveness attributes}
+\subsection{A deeper instantiation: types, value ranges, and observable state}
 \label{sec:approach:realc}
 
 The same mechanism specializes to whatever obligation a format's validity demands; what changes per format
 is the attribute a fragment carries and the policy that discharges it, not the engine. Its most demanding
-case is real C, where the attribute grows from a name set to a type and, for well-defined execution, to a
-value range and a liveness summary. For compiler coverage we run this case as a dedicated,
+case is C, where the attribute grows from a name set to a type and, for well-defined execution, to a
+value range. For comparison, a separate tuned C generator uses a dedicated,
 performance-tuned codebase: its validity-critical core (typed, range-carrying expression fragments composed
 bottom-up with a $\bot$ on any out-of-range or untypable combination) is the identical
 synthesized-attribute composition the engine performs, while its stateful constructs (loops, pointers, the
 variable environment) are assembled in a completion policy, as scriptsize-C's \textsc{emit} assembles
 declarations and blocks. It shares the discipline, not the five-format engine's code; \S\ref{sec:approach:effort}
 accounts that cost, and \S\ref{sec:eval:realc} shows the engine itself, driven only by an attribute theory,
-reaches \rcEngineOfProc{} of its coverage.
+also reaches compiler code.
 
-\paragraph{Type attribute (type-correctness).} Each expression fragment carries its C type, and the store
-is indexed by it (\texttt{int}, \texttt{unsigned}, \texttt{long}, \texttt{int*}, \texttt{struct S}, a
-function-pointer type, and so on). A variable fragment carries its declared type and is drawn only from the
-in-scope typed store, so it is declared-before-use as in scriptsize-C. Each operator production composes
-only type-admissible children and synthesizes the result type by C's rules (usual arithmetic conversions,
-\texttt{T*}$\to$\texttt{T} on dereference, \texttt{T}$\to$\texttt{T*} on address-of, the field's type on
-member access), rejecting an untypable combination ($\bot$). Every leaf being typed and in scope and every
-production preserving typing, a complete program is type-correct by construction. This artifact carries the
-type attribute together with the value-range and liveness attributes below, and is the single generator
-behind both the characterization (\S\ref{sec:eval:realc}) and the coverage study (\S\ref{sec:eval:gen});
-compiler acceptance is our coverage-validity criterion, UB-freedom the stronger property established below
-and corroborated by sanitizers in the characterization (\S\ref{sec:eval:realc}).
+\paragraph{Types and completion.} The shared-engine C theory records types and value ranges for selected expression nonterminals. Its grammar separates signed, unsigned, floating-point, and vector expressions, and the synthesis rules reject selected inadmissible combinations. The C completion policy supplies declarations, initialization, helper functions, and a checksum-bearing program template. These language-specific choices are part of the correctness argument; the generic engine does not verify C's full type system or the template.
 
-\paragraph{Value-range and liveness attributes (well-defined, observable execution).} A further step
+\paragraph{Value ranges and observable state.} A further step
 carries, per signed-integer expression, a value-range summary: an interval $[\mathit{lo},\mathit{hi}]
 \subseteq R_{\texttt{int}}$ that over-approximates the fragment's runtime value ($R_{\texttt{int}}$ the
-representable range). The guarantee has two auditable halves. \emph{Signed overflow} (the sole source of
+representable range). For selected operations the rules are as follows. \emph{Signed overflow} (the sole source of
 undefined behavior in signed \texttt{+}, \texttt{-}, \texttt{*}) is guarded by a synthesized interval
 rule that computes the result interval and returns $\bot$ unless it stays representable:
 \begin{align*}
@@ -157,26 +131,14 @@ rule that computes the result interval and returns $\bot$ unless it stays repres
   e_1\!*\!e_2 &:\ [\min,\max]\text{ of the four endpoint products},
       \quad \bot \text{ unless } \subseteq R_{\texttt{int}}
 \end{align*}
-Each leaf literal carries its singleton interval and each variable the declared range of its typed store,
-so every fragment's interval soundly bounds its value; any composition whose result could leave
-$R_{\texttt{int}}$ is discarded, so no signed arithmetic in a complete program can overflow, by
-construction. (A reduction to a small working range, \texttt{(($e_1$ op $e_2$) \% 30001)}, keeps composed
+For the signed-expression rules, literals carry singleton intervals and variables are assigned declared ranges,
+which is intended to bound each expression provided the environment and assignments maintain the declared ranges. The synthesis rule discards a modeled signed operation if the calculated interval exceeds $R_{\texttt{int}}$; this local check does not by itself prove that every operation in the completed program is safe. (A reduction to a small working range, \texttt{(($e_1$ op $e_2$) \% 30001)}, keeps composed
 intervals admissible; a variant dropping it is rejected by the same rule.) The remaining modeled
 sources (\emph{division by zero}, \emph{out-of-range shift}, and \emph{out-of-bounds index}) are instead
 made safe \emph{in the fragment's own construction}, on unsigned operands whose arithmetic is defined: a
 divisor is forced nonzero (\texttt{$e$ / (($d$)\,|\,1u)}), a shift amount is masked to the width
 (\texttt{$e$ << ($k$\,\&\,31u)}), and an index is reduced modulo the array length
-(\texttt{arr[(unsigned)($e$) \% $n$]}). The remaining feature classes add no further signed-overflow
-obligation: \texttt{unsigned}, \texttt{\_\_int128}, and vector arithmetic is defined wraparound;
-\texttt{long} operands are range-reduced exactly as \texttt{int}; a floating-point result is folded through
-a bit reinterpretation, defined for every value (so no float-cast-overflow); casts reduce their source into
-the target range; and \texttt{struct}, \texttt{union}, and \texttt{enum} fragments are typed, in-range
-leaves, with the completion policy initializing every object before use. Each modeled UB source in a
-generated fragment is thus discharged either by an interval rejection or by safe construction. A
-\emph{liveness} summary additionally routes every value into a
-final checksum, so each is observable at the sink rather than trivially dead (a compiler may still
-eliminate some computations before a given pass; complex arithmetic is one case we observe,
-\S\ref{sec:eval:gen:cov}). This argument covers only the \emph{modeled} sources above and says nothing
+(\texttt{arr[(unsigned)($e$) \% $n$]}). The theory also uses unsigned operations and range-reduced long operands. Some floating-point expressions use bounded operands before conversion to integer; other patterns copy floating-point bytes into an unsigned value. These choices rely on the implementation and target assumptions, including integer widths and GCC vector extensions. These rules target the listed UB sources; a complete guarantee also depends on the environment and other constructs. The completion policy routes selected generated state to a final checksum. This is intended to retain useful computation, but it does not prove that every generated value influences the checksum, that the sink is reached, or that computation survives optimization; the tuned C generator's experiment observes elimination of complex arithmetic. This argument covers only the \emph{modeled} sources above and says nothing
 about UB it does not model. Over the characterization sample of $\charN{}$ programs, no UBSan+ASan counterexample
 appears under either gcc or clang ($\charUBn{}$ runtime checks, sanitizer-clean rate $\charUBfree{}$,
 Wilson CI $\charUBci{}$; \S\ref{sec:eval:char}), corroborating the construction but not proving defined
@@ -215,32 +177,12 @@ they may differ by format and implementation.
     \State Add the resulting component with attributes $a$ to $D[A]$
   \EndIf
 \EndWhile
-\For{$n$ attempts}
-  \State Initialize working components $W$ from $D$
-  \While{completion budget remains}
-    \State Select $p = A \to X_1\cdots X_k$ and compatible-typed children from $W \cup D$
-    \State $a \gets \mathit{synth}_p$ applied to the children's attributes
-    \If{$a \ne \bot$}
-      \State $c \gets$ component formed by $p$ with those children and attributes $a$
-      \If{$A$ is the start symbol and $\textsc{Valid}(a)$}
-        \State output the yield of $c$; \textbf{break}
-      \EndIf
-      \State Add $c$ to $W$
-    \EndIf
-  \EndWhile
-\EndFor
+\State Invoke the language-specific completion policy with $D$ and $n$
+\State Output the programs the policy returns
 \end{algorithmic}
 \end{algorithm}
 
-During completion the selection policy chooses productions and children that discharge outstanding
-obligations, composing until a start-symbol component satisfies $\textsc{Valid}$ or the budget runs out. The
-policy is supplied per format (the generic algorithm does not infer how to satisfy an obligation or
-guarantee every attempt succeeds), and the synthesis rules fix which compositions are admissible while the
-policy fixes which admissible ones to try. The scriptsize-C emitter, for instance, treats a statement's free
-variable absent from the enclosing block as the blocking condition and declares it before the statement
-(choosing an initializer only if its own free variables are in scope, tracking declared names to avoid
-duplicates); the CSV emitter instead fixes a field count once and builds every row with it. These policies
-avoid conflicts by construction; other constraints may need more state or a bounded attempt that can fail.
+The completion policy is executable language-specific code; the engine does not infer how to discharge obligations or automatically validate its outputs. The scriptsize-C emitter introduces declarations before their uses and tracks conflicts. The C policy selects stored statements, creates a fixed environment, and embeds them in a program template. That final assembly is outside the production-by-production synthesis loop, so its correctness must be argued separately.
 
 \subsection{Reusable core and per-format effort}
 \label{sec:approach:effort}
@@ -258,7 +200,7 @@ over such global, byte-level invariants.
 
 Attributes earn their keep on \emph{non-local} validity, where a constraint couples parts far apart:
 declare-before-use in scriptsize-C, equal arity across CSV records, the type environment and value ranges of
-real C. The other three formats have \emph{structural} validity the engine discharges by construction (XML's
+C. The other three formats have \emph{structural} validity the engine discharges by construction (XML's
 tag balance via its emitter, reStructuredText's element form via grammar structure, tar's header via a
 procedural emitter), needing no synthesized summary; they sit in the benchmark for the RQ1 comparison and
 show the engine is not attribute-only.
@@ -268,8 +210,8 @@ show the engine is not attribute-only.
   \caption{Per-format effort over the shared engine. The authored artifact is the \emph{attribute rule}
   (the synthesized $\mathit{synth}_p$ deciding which compositions are admissible) and the \emph{driver}
   building a complete input: a completion policy where attributes carry validity, a construction/procedural
-  emitter where they do not. ``grammar'' is the baseline BNF (lines by \texttt{wc}) and its converted size
-  (nonterminals\,/\,productions); ``carried by'' names the validity mechanism, a dash under ``attr.''\
+  emitter where they do not. ``grammar'' is the baseline BNF (\texttt{wc} lines), followed in parentheses by
+  its converted size (nonterminals\,/\,productions); ``carried by'' names the validity mechanism, a dash under ``attr.''\
   marking a structural constraint with no synthesized summary. The engine, converter, and store
   ($\approx\!550$ lines) are shared and unchanged across rows. Line counts proxy effort, not development or
   validation time.}
@@ -279,16 +221,16 @@ show the engine is not attribute-only.
     \toprule
     format & constraint & grammar & attr. & driver & carried by \\
     \midrule
-    scriptsize-C & declare-before-use, no redef    & 16 / 16,74  & $\approx\!15$ & $\approx\!29$ & attribute \\
-    CSV          & equal column count              & 17 / 15,206 & $\approx\!18$ & $\approx\!8$  & attribute \\
-    XML          & tag balance, unique attrs        & 13 / 13,156 & --           & $\approx\!18$ & construction \\
-    reST         & element form, list numbering    & 38 / 29,436 & --           & $\approx\!6$  & grammar \\
-    tar          & 512-byte header, size, checksum & 35 / 34,365 & --           & $\approx\!166$& procedural \\
+    scriptsize-C & declare-before-use, no redef    & 16 (16/74)  & $\approx\!15$ & $\approx\!29$ & attribute \\
+    CSV          & equal column count              & 17 (15/206) & $\approx\!18$ & $\approx\!8$  & attribute \\
+    XML          & tag balance, unique attrs        & 13 (13/156) & --           & $\approx\!18$ & construction \\
+    reST         & element form, list numbering    & 38 (29/436) & --           & $\approx\!6$  & grammar \\
+    tar          & 512-byte header, size, checksum & 35 (34/365) & --           & $\approx\!166$& procedural \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-The reuse account must also state the separate real-C generator's cost: the generator of
+The reuse account must also state the separate C-subset generator's cost: the generator of
 \S\ref{sec:eval:gen} that produces the coverage results is a separate $\approx\!580$-line realization
 reusing \emph{none} of the $\approx\!550$-line engine, so the engine-reuse evidence (Table~\ref{tab:effort})
 and the coverage evidence (\S\ref{sec:eval:gen}) are on disjoint code sharing the discipline, not the
@@ -306,7 +248,7 @@ differential gcc/clang checksum for liveness; (2)~have an LLM generate the synth
 policy, or emitter from the grammar and that objective; (3)~keep the result only when it passes the
 oracle. Table~\ref{tab:effort} gives the per-format size.
 
-For real C, where no reference grammar reaches deep compiler code, the protocol iterates under coverage:
+For C, where no reference grammar reaches deep compiler code, the protocol iterates under coverage:
 each round generates programs, measures gcc coverage, and an \emph{independent}, per-round-isolated,
 read-only LLM analyzer proposes a structured list of missing constructs (each with an example and the
 pass it targets) to add before the next round. This loop is scripted and released with the artifact.

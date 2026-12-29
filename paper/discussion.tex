@@ -66,14 +66,4 @@ against an oracle (\S\ref{sec:approach:provenance}); Fandango's Python-and-libra
 expresses some constraints ours cannot summarize conveniently, trading its per-input search for our
 one-time authoring.
 
-\paragraph{Toward measured rule synthesis.} We author attribute rules by the protocol of
-\S\ref{sec:approach:provenance} (state a constraint and a measurable oracle, have an LLM draft the
-summary, synthesis rules, and completion policy, and keep the result only when it passes the oracle), but
-we do not evaluate that protocol: its rule-generation step was run by hand and unlogged, and we report no
-controlled success rate. The semantic core (name sets, C types, value-range intervals) is small and
-audited once, so what remains per format is wiring each production to the right combinator from a standard
-BNF, a constrained task with soundness and completeness oracles ready to score it (labeled seeds; the
-compiler, a UB sanitizer, and a differential checksum). Turning this into one reproducible, measured
-pipeline is the method's main open problem.
-
-
+The LLM-assisted authoring protocol was not logged or evaluated; we cannot infer its success rate or developer effort from lines of code.

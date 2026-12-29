@@ -92,24 +92,24 @@ check (constant-time for the bitmask and integer-interval representations we use
 The resulting inputs satisfy the constraints encoded in the grammar with no SMT solver, no evolutionary or
 backtracking search, and no seed corpus: validity by construction. Unlike the bespoke generators that also
 avoid a solver, the engine is grammar-parametric, a language supplied as one attribute theory and
-demonstrated on inputs as hard as real C. For C this yields programs that are at once valid, free by
-construction of the undefined behavior its synthesized invariants model (and sanitizer-clean on every tested
-execution), routed through an observable checksum, and diverse, a combination that solver-, search-, and
-mutation-based generators each provide only in part.
+demonstrated on inputs as hard as C. For a supported C subset, the theories combine type and value-range summaries with language-specific completion policies; compiler and sanitizer checks provide empirical corroboration, not a proof of complete C semantics.
 
-We compare \tool with five fuzzers across five input formats and measure compiler coverage. Against the
-grammar-based generators it is far faster: on scriptsize-C about $1{,}150\times$ Fandango's valid-input
-rate at $100\%$ versus $94.6\%$ validity, with higher $k$-path diversity. For compiler testing, \tool's
-seedless real-C generator, a form of the same engine tuned for coverage, covers $50.2\%$ of gcc's non-tool
-code, ahead of the strongest from-scratch baseline ($39.3\%$) and within $3.2$ points of a curated-corpus
-seed mutator ($53.4\%$) while using no corpus; this standing is preserved on a held-out gcc version it was
-never tuned against. Given only a real-C attribute theory and no coverage tuning, the grammar-parametric
-engine itself reaches \rcEngineOfProc{} of that coverage.
+We compare \tool with the grammar-based generators ISLa and Fandango across five input formats. It is far
+faster at producing valid inputs: on scriptsize-C about $1{,}150\times$ Fandango's \emph{estimated} valid-input
+rate, at $100\%$ versus $94.6\%$ validity and higher $k$-path diversity, and $98$--$100\%$ validity on the
+other four formats. The same engine, given only a new attribute theory, generates a substantial C subset
+undefined-behavior-free by construction: a $30{,}000$-program sample is accepted by \texttt{gcc} and
+\texttt{clang} and is sanitizer-clean on a runtime prefix (empirical corroboration, not a proof of complete C
+semantics). For compiler testing, Alki's tuned C generator---the same discipline in a performance-optimized C
+implementation---reaches more GCC coverage than the dedicated fuzzer YARPGen and than Fandango; on an identical
+grammar and template the generic engine matches a syntax-only baseline, so we attribute the lead to the grammar
+and discipline rather than to the attribute checks in isolation. We claim no bug-finding advantage.
 
 % Bug-finding abstract sentences DEFERRED (inconclusive results; Fandango reports no bug-finding).
 % Restore alongside \includecomment{bugfinding}.
-Overall, bottom-up grammar-based generation produces semantically constrained inputs at
-scale and exercises production compilers without a seed corpus.
+Overall, carrying validity as synthesized summaries lets one solver-free, grammar-parametric engine produce
+semantically constrained inputs at scale, from five everyday formats to an undefined-behavior-free C subset,
+with no seed corpus.
 
 \end{abstract}
 
@@ -124,6 +124,9 @@ scale and exercises production compilers without a seed corpus.
 \input{discussion}
 \input{related}
 \input{conclusion}
+
+\section*{Data Availability}
+The source, experiment scripts, and available result summaries accompany this draft. The shared-engine validation driver and a fresh run are included; some historical compiler-coverage results lack complete revision and run provenance. A public anonymous artifact and a full claim-to-data manifest remain to be prepared.
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{refs}
