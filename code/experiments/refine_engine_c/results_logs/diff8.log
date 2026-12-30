@@ -1,0 +1,48 @@
+TOTALS non-tool: engine=231864  #2=234258  metamut=252160
+=== files where METAMUT covers more than engine (top 25) ===
+  +  937  eng= 2432 #2= 2205 mm= 3369  c-typeck.c
+  +  898  eng= 3399 #2= 3388 mm= 4297  i386.c
+  +  835  eng= 2492 #2= 2200 mm= 3327  c-decl.c
+  +  656  eng= 1767 #2= 1708 mm= 2423  i386-expand.c
+  +  638  eng= 2345 #2= 1977 mm= 2983  c-parser.c
+  +  593  eng=    0 #2=    0 mm=  593  diagnostic-show-locus.c
+  +  578  eng=11129 #2=11831 mm=11707  i386.md
+  +  516  eng=  444 #2=  562 mm=  960  ipa-sra.c
+  +  491  eng=  549 #2=  929 mm= 1040  ipa-icf.c
+  +  484  eng=   18 #2=   18 mm=  502  omp-simd-clone.c
+  +  471  eng=   24 #2=  663 mm=  495  reg-stack.c
+  +  470  eng= 1300 #2= 1296 mm= 1770  c-common.c
+  +  462  eng= 3542 #2= 3554 mm= 4004  fold-const.c
+  +  450  eng= 1743 #2= 1065 mm= 2193  builtins.c
+  +  447  eng= 2499 #2= 2342 mm= 2946  expr.c
+  +  426  eng= 1612 #2= 1565 mm= 2038  gimplify.c
+  +  420  eng= 4073 #2= 4016 mm= 4493  sse.md
+  +  383  eng=  485 #2=  433 mm=  868  gimple-ssa-sprintf.c
+  +  357  eng=   89 #2=  505 mm=  446  gimple-loop-interchange.cc
+  +  351  eng=   17 #2=   13 mm=  368  i386-common.c
+  +  341  eng=  443 #2=  415 mm=  784  i386-features.c
+  +  322  eng= 1233 #2= 1336 mm= 1555  function.c
+  +  316  eng=  562 #2=  616 mm=  878  ipa-inline.c
+  +  313  eng=  971 #2=  880 mm= 1284  calls.c
+  +  310  eng=   75 #2=   75 mm=  385  pretty-print.c
+=== lines in METAMUT-cover that NEITHER engine NOR #2 have (by file, top 20) ===
+   2008  gimple-match.c
+    982  i386.md
+    941  c-typeck.c
+    886  i386.c
+    854  builtins.c
+    816  c-decl.c
+    704  i386-expand.c
+    647  c-parser.c
+    593  diagnostic-show-locus.c
+    556  fold-const.c
+    551  expr.c
+    484  omp-simd-clone.c
+    463  sse.md
+    444  c-common.c
+    421  gimple-ssa-sprintf.c
+    414  gimple-fold.c
+    361  ipa-sra.c
+    357  gimplify.c
+    351  i386-common.c
+    343  real.c

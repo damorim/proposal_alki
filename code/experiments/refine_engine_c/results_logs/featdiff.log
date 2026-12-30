@@ -1,0 +1,50 @@
+=== features #2 has that ENGINE LACKS or underuses (per-program mean; sorted by #2-engine) ===
+   +58.48   engine= 19.35  #2= 77.83   cast
+   +57.35   engine= 14.29  #2= 71.64   mod(%)
+   +35.07   engine= 31.10  #2= 66.17   unsigned
+   +27.00   engine= 42.39  #2= 69.39   int
+   +19.59   engine=  4.65  #2= 24.24   for
+    +7.78   engine= 13.84  #2= 21.62   deref(*x)
+    +7.07   engine=  0.09  #2=  7.16   case
+    +7.01   engine=  0.15  #2=  7.16   break
+    +4.73   engine=  1.17  #2=  5.90   shr(>>)
+    +3.63   engine=  0.11  #2=  3.74   shl(<<)
+    +2.86   engine=  2.01  #2=  4.87   char
+    +2.36   engine=  0.03  #2=  2.39   switch
+    +2.27   engine=  0.05  #2=  2.31   while
+    +2.25   engine=  2.15  #2=  4.39   ternary(?:)
+    +1.16   engine=  0.65  #2=  1.81   else
+    +1.15   engine=  2.01  #2=  3.16   short
+    +0.97   engine=  4.02  #2=  4.99   double
+    +0.79   engine=  2.77  #2=  3.57   if
+    +0.59   engine=  1.08  #2=  1.67   designated
+    +0.43   engine=  0.00  #2=  0.43   B:__builtin_ffs
+    +0.43   engine=  0.00  #2=  0.43   B:__builtin_clrsb
+    +0.41   engine=  0.02  #2=  0.43   B:__builtin_mul_overflow
+    +0.41   engine=  0.03  #2=  0.43   B:__builtin_add_overflow
+    +0.40   engine=  0.03  #2=  0.43   B:__builtin_popcount
+    +0.40   engine=  0.03  #2=  0.43   B:__builtin_ctz
+    +0.40   engine=  0.03  #2=  0.43   B:__builtin_clz
+    +0.39   engine=  0.04  #2=  0.43   B:__builtin_parity
+    +0.39   engine=  0.04  #2=  0.43   B:__builtin_bswap32
+    +0.38   engine=  1.00  #2=  1.38   float
+    +0.35   engine=  0.00  #2=  0.35   B:__builtin_strlen
+    +0.33   engine=  0.00  #2=  0.33   B:__builtin_sqrtl
+    +0.33   engine=  0.00  #2=  0.33   B:__builtin_sqrt
+    +0.33   engine=  0.00  #2=  0.33   B:__builtin_sinl
+    +0.33   engine=  0.00  #2=  0.33   B:__builtin_pow
+    +0.33   engine=  0.00  #2=  0.33   B:__builtin_log
+    +0.33   engine=  0.00  #2=  0.33   B:__builtin_exp
+    +0.33   engine=  0.00  #2=  0.33   B:__builtin_cosl
+    +0.11   engine=  3.00  #2=  3.11   attribute
+    +0.00   engine=  0.00  #2=  0.00   signed
+    +0.00   engine=  0.00  #2=  0.00   register
+    +0.00   engine=  0.00  #2=  0.00   label
+    +0.00   engine=  0.00  #2=  0.00   inline
+    +0.00   engine=  0.00  #2=  0.00   extern
+    +0.00   engine=  0.00  #2=  0.00   asm
+    +0.00   engine=  0.00  #2=  0.00   arrow(->)
+
+=== builtins used by #2 but NOT by engine ===
+  only #2: ['__builtin_clrsb', '__builtin_cosl', '__builtin_exp', '__builtin_ffs', '__builtin_log', '__builtin_pow', '__builtin_sinl', '__builtin_sqrt', '__builtin_sqrtl', '__builtin_strlen']
+  only engine: ['__builtin_expect', '__builtin_fma', '__builtin_longjmp', '__builtin_memcmp', '__builtin_memmove', '__builtin_prefetch', '__builtin_setjmp', '__builtin_unreachable']

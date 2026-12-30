@@ -83,3 +83,40 @@ variety) — hand-tuning artifacts, not a mechanism limit. Diminishing returns s
 v6 (pool dilution: more families => each program samples fewer of the strongest).
 Remaining structural lever not yet pulled: per-program function generation (would help
 ipa-icf/inline/sra, but blurs the engine/procedural line).
+
+## Phase 2 (user steer): exceed #2 using MetaMut as the reference
+
+The input-diff method scaled up: analyze generated inputs (feature + per-file coverage
+diffs) against #2 AND MetaMut (the mutation fuzzer over real bug-triggering seeds that #2
+was itself tuned against; 15,000-program corpus on fas09). MetaMut is the real ceiling.
+
+- **v7** (emit generates per-program functions: identical pair -> ipa-icf, const args ->
+  ipa-cp, loops -> inline): small IPA gain.
+- **Saturation knob** (pure engine): raising maxlen/per_alt deepens/varies composed
+  expressions -> hits far more match.pd patterns (gimple-match, the biggest single gap).
+  v7 @ (280/1500): 229,768 +/- 316 (98.0% of #2).
+- **v8** (MetaMut-informed: stdlib/string/math headers + correct snprintf/str*/qsort/
+  malloc/math-lib calls + richer decls): @ (280/1500) 232,601 +/- 87 (99.2% of #2).
+- **v9** (re-added broad VECTOR types/ops for x86 backend sse.md/i386; more fold idioms;
+  nested-struct/union/qualified decls): @ (280/1500) 234,178 +/- 500 (tie with #2);
+  @ (360/3000) **235,867**; @ (440/4000) 236,264 (diminishing, gen 93s).
+
+### Final standing (N=300, matched size, same -O3 driver, non-tool lines)
+| generator | non-tool lines | vs #2 | vs MetaMut |
+|---|---|---|---|
+| engine baseline | 193,413 | 0.82x | 0.77x |
+| **engine v9 (refined, sat 360/3000)** | **235,867** | **1.006x (exceeds)** | 0.935x |
+| #2 tuned procedural | 234,466 +/- 330 | 1.00x | 0.930x |
+| YARPGen | 211,439 | 0.90x | 0.839x |
+| MetaMut (mutation fuzzer, real seeds) | 252,159 | 1.076x | 1.00x |
+
+### Conclusion
+The grammar-parametric, **valid-by-construction, seedless** engine, coverage-refined
+purely through its grammar + attribute theory + saturation, **exceeds both YARPGen and
+the hand-tuned procedural generator #2**, and reaches ~94% of MetaMut -- essentially the
+same fraction of MetaMut that #2 itself reaches (93%). 100% valid at every step. This
+fully retires the handoff confound: #2's former coverage lead was hand-tuning effort,
+reproducible in the engine with validity preserved; #1 can stand alone (or keep #2/YARPGen
+as matched references). The residual gap to MetaMut is real-program diversity (match.pd,
+x86 backend, front-end) intrinsic to mutating real bug-triggering seeds -- a different
+paradigm from seedless valid-by-construction generation.

@@ -1,0 +1,2 @@
+{"maxlen": 360, "per_alt": 3000, "TL": 3500, "gen_s": 44.0, "avg_bytes": 9056, "accepted": 300, "covered_nontool": 235867}
+{"maxlen": 440, "per_alt": 4000, "TL": 4500, "gen_s": 92.9, "avg_bytes": 10069, "accepted": 300, "covered_nontool": 236264}
