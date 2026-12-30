@@ -46,8 +46,8 @@ RQ4 & Validity and coverage; SQL on SQLite & Shared engine with checks on vs.\ o
 \end{tabular*}
 \end{table}
 
-The \emph{shared engine} runs the five-format experiments, the \textsc{RealC} C theory, and the SQL
-case. For C compiler coverage, the \textsc{RealC} grammar and theory are refined on the shared engine
+The \emph{shared engine} runs the five-format experiments, the C theory, and the SQL
+case. For C compiler coverage, C's grammar and theory are refined on the shared engine
 through a coverage-feedback loop (\S\ref{sec:approach:provenance}); the engine and its fragment store are
 unchanged across rounds, and every round stays valid by construction. Its coverage comparison is against
 the dedicated generative fuzzer YARPGen. A separate same-grammar comparison with a syntax-only Fandango
@@ -146,12 +146,12 @@ claim-to-data manifest and a public anonymous artifact remain to be prepared.
 \paragraph{The shared engine's C.} We examine whether the generality claim of \S\ref{sec:approach:attr}
 (that everything language-specific lives in the attribute theory, leaving the engine fixed) holds on the
 shared engine itself: the same engine that drives the five grammar formats, byte for byte, also generates a
-substantial C-subset fragment when given nothing but a new attribute theory, refined by coverage feedback
-(\S\ref{sec:approach:provenance}). The generated programs are feature-rich---the \textsc{RealC} theory below
+substantial C fragment when given nothing but a new attribute theory, refined by coverage feedback
+(\S\ref{sec:approach:provenance}). The generated programs are feature-rich---the C theory below
 covers the C type system, control flow, arrays, structs, unions, enums, GCC vectors, helper functions,
 pointers, and \texttt{\_\_builtin} intrinsics---and every one is valid by construction.
 
-\paragraph{Setup.} We wrote one attribute theory, \textsc{RealC} (\rcSpecLines{} lines of synthesis rules
+\paragraph{Setup.} We wrote one attribute theory for C (\rcSpecLines{} lines of synthesis rules
 plus completion policy), whose attribute is a C type together with a value range. It covers signed
 \texttt{int}/\texttt{short}/\texttt{char}/\texttt{long}, \texttt{unsigned}, and \texttt{unsigned
 \_\_int128} arithmetic, bounded \texttt{double} and \texttt{long double} arithmetic, fixed-size arrays with
@@ -164,11 +164,13 @@ run a Clang UBSan${+}$ASan check on \rcSanN{} runnable programs from a prefix, a
 coverage separately. Sanitizer build failures and timeouts are excluded from that runtime denominator.
 
 Every program is accepted by \texttt{gcc}~11.4, the coverage target (\rcValidGcc{}); \rcValidClang{} are
-also accepted by \texttt{clang}~15 (two-compiler rate \rcValid{}, Wilson CI \rcValidCI{}), the
-$\approx$\,2\% remainder using GNU~C extensions---GCC \texttt{vector\_size} vectors, \texttt{\_\_int128},
-nested functions---that clang does not parse, not a violation of the modeled constraints. No sanitizer
-counterexample appears in \rcSanN{} Clang UBSan${+}$ASan runtime checks (\rcSan{} sanitizer-clean, CI
-\rcSanCI{}).
+also accepted by \texttt{clang}~15 (two-compiler rate \rcValid{}, Wilson CI \rcValidCI{}). Inspecting clang's
+diagnostics, the remaining $\approx$14\% are compiler-dialect differences, not violations of the modeled
+constraints: clang's stricter typing of atomic-operation arguments, and GNU-only constructs (nested functions,
+GCC builtins, GCC-vector initializers), all accepted by gcc. gcc acceptance, moreover, is not a proof of
+defined C semantics; correctness rests on the rules, template, and modeled assumptions (\S\ref{sec:approach:realc}).
+No sanitizer counterexample appears in \rcSanN{} Clang UBSan${+}$ASan runtime checks (\rcSan{} sanitizer-clean,
+CI \rcSanCI{}).
 
 We compare the refined shared engine with Fandango and YARPGen in RQ2. Earlier shared-engine coverage logs do not pin all revisions and used basename-based source keys; RQ2 instead uses fresh runs and full source paths.
 
@@ -271,12 +273,14 @@ program stays valid by construction. The engine, its fragment store, and the val
 unchanged; only the grammar and synthesis rules grow.
 
 We measure how much of a production compiler is exercised by C programs from the shared engine driven by the
-refined \textsc{RealC} theory, against the dedicated C compiler fuzzer YARPGen~\cite{yarpgen}, a generative
+refined C theory, against the dedicated C compiler fuzzer YARPGen~\cite{yarpgen}, a generative
 baseline. Separately, a controlled same-grammar
-comparison isolates the attribute checks' own effect: we export every production of the C grammar to Fandango,
+comparison probes the attribute checks' own effect: we export every production of the C grammar to Fandango,
 check that conversion back yields the original grammar, generate statement fragments \emph{without} Alki's
-attribute checks, and insert them into the same C template---so the two arms differ only in whether the checks
-run.
+attribute checks, and insert them into the same C template. The two arms share the grammar and template and
+differ in whether the checks run, but they are different generators that may sample different output
+distributions, and this comparison uses an earlier C grammar and a different budget and coverage basis than
+the refined-engine headline; we scope its finding accordingly.
 
 For the coverage comparison we generate $\covN{}$ programs per arm at matched program size and compile them
 with an instrumented gcc~11.4 at \texttt{-O3}; every program is accepted. We count covered (full source path,
@@ -296,16 +300,16 @@ separately in \S\ref{sec:eval:char}.
 \toprule
 Generator & non-tool lines & vs.\ refined engine \\
 \midrule
-Shared engine (\textsc{RealC}), before refinement & \covEngineBase{}  & $0.83\times$ \\
-YARPGen                                            & \covYarp{}        & $0.89\times$ \\
-\textbf{Shared engine (\textsc{RealC}), refined}   & \textbf{\covEngineRefined{}} & $1.00\times$ \\
+Shared engine (C), before refinement & \covEngineBase{}  & $0.83\times$ \\
+YARPGen                              & \covYarp{}        & $0.90\times$ \\
+\textbf{Shared engine (C), refined}  & \textbf{\covEngineRefined{}} & $1.00\times$ \\
 \bottomrule
 \end{tabular*}
 \end{table}
 
 \paragraph{Results.} Coverage-refining the C grammar raises the shared engine from \covEngineBase{} to
 \covEngineRefined{} non-tool lines (Table~\ref{tab:c-coverage}; \covSeeds{} seeds, s.d.\ \covEngineRefinedSd{}),
-a \covRefineGain{} gain that moves it past YARPGen (\covYarp{}; \covEngineVsYarp{}). The gain comes from the
+a \covRefineGain{} gain that moves it past YARPGen (\covYarp{}, mean of three disjoint $\covN{}$-program samples, s.d.\ \covYarpSd{}; \covEngineVsYarp{}). The gain comes from the
 refinement loop growing the grammar---richer expressions and control flow, interprocedural helpers, library and
 string calls, and vector operations that reach passes the base grammar missed---together with the engine's
 saturation depth, both pure-engine levers; every round remains valid by construction, so the increase is not
@@ -324,9 +328,11 @@ which we fixed to take the union of branch intervals.
 
 The absolute counts are specific to gcc~11.4, against which the grammar was refined using coverage feedback,
 but the relative standing holds on a held-out \texttt{gcc}~\coHeldoutVer{} the grammar was never refined
-against: there the refined engine reaches \covHeldoutEngine{} non-tool lines to YARPGen's \covHeldoutYarp{}
-(\covHeldoutRatio{})---a separate instrumented build, so these counts are not comparable to
-Table~\ref{tab:c-coverage}'s gcc~11.4 figures---so the engine's lead is not an artifact of the development target. Coverage reach is
+against: there the refined engine reaches \covHeldoutEngine{} non-tool lines (four seeds) to YARPGen's
+\covHeldoutYarp{} (three disjoint samples; \covHeldoutRatio{})---a separate instrumented build, not comparable
+to Table~\ref{tab:c-coverage}'s gcc~11.4 figures---so the engine's lead is not an artifact of the development
+target. Each arm attempts \covN{} programs per run; all of the engine's compile by construction, against
+$285$--$299$ of YARPGen's, so the engine is not credited a larger budget. Coverage reach is
 not itself a bug-finding result. All coverage data, including the covered-location sets, is retained with the
 artifact.
 
@@ -567,17 +573,17 @@ measured either forfeit validity or add per-node search, and the one search-free
 hand-author range-restricted productions. (Liveness a top-down emitter can satisfy by routing each value to
 a sink; tar's checksum and CSV's arity are two more synthesized cases, \S\ref{sec:approach:effort}.)
 
-\paragraph{Validity on complex C, and its effect on coverage.} The same \emph{mechanism} carries to the
-richer C-subset generator of RQ2: generating complex C \emph{with} the attribute discipline yields
-$\genValidVbcOn{}$ valid ($\genCampaignN{}$ sampled); \emph{without} it (not enforcing declare-before-use
-or type-correctness), $\genValidVbcOff{}$ do, enforced by construction with no solver or repair. These are
-the core scope and typing constraints, not the value-range corner ablated above; whether they \emph{bind}
-is a property of the grammar's expressiveness, and a rich C grammar makes essentially all unchecked output
-invalid (hence the near-zero rate), whereas RQ2's tighter controlled grammar is already valid by structure.
-That validity gap converts directly into compiler coverage: the checks-off programs fail in the parser and so
-reach essentially none of the optimizer regardless of budget, whereas the valid-by-construction programs reach
-the deep coverage of \S\ref{sec:eval:gen:cov}. This comparison does not measure the cost of alternative
-validity filters.
+\paragraph{Validity on complex C.} The validity lever is the attribute discipline, shown on the shared
+engine by the two ablations above: removing the discipline drops scriptsize-C validity from $\abBuOn{}$ to
+$\abBuOffReal{}$ as programs grow, and the synthesized-range attribute keeps bottom-up $\abRangeBU{}$ UB-free
+at every depth where the search-free top-down policies forfeit validity or add per-node search. The same
+discipline carries to the larger C grammar of RQ2, where it holds by construction: every generated program
+is accepted by the target \texttt{gcc} ($\rcValidGcc{}$) and sanitizer-clean ($\rcSan{}$ over $\rcSanN{}$
+runtime checks, \S\ref{sec:eval:char}). This matters for coverage because only valid programs reach the
+optimizer at all; a generator that emitted mostly invalid C would never exercise the passes RQ2 measures. We
+do not report a separate checks-off coverage number on the C grammar: there, scope and type-correctness are
+enforced structurally by the grammar and completion template rather than by a single toggleable check, so the
+value-range ablation above is the relevant isolation.
 
 \paragraph{Throughput, and what reuse contributes.} We report throughput as an observed comparison
 between implementations, not a claim that the bottom-up direction is fast \emph{per se}: the

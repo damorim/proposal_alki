@@ -1,0 +1,8 @@
+clang-rejected 63 / 500 (12.6%)
+   39  address argument to atomic operation must be a pointer to integer or pointer ('X' invalid)
+   16  function definition is not allowed here
+   16  call to undeclared function 'X'; ISO C99 and later do not support implicit function declar
+   15  address argument to atomic operation must be a pointer to integer, pointer or supported fl
+   13  address argument to atomic operation must be a pointer to integer ('X' invalid)
+   10  use of unknown builtin 'X' [-Wimplicit-function-declaration]
+   10  initializing 'X' (vector of 4 'X' values) with an expression of incompatible type 'X'

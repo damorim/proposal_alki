@@ -34,11 +34,14 @@ cd paper && make
 **`code/src/`** (Alki's code):
 - `grammar_bottomup.py` — the fixed, language-agnostic engine (bottom-up saturation, typed component
   store, emission), parameterized by a `LangSpec`; `stores.py` — the store backends.
-- `realc_rich.py`, `realc_spec.py`, `realc_int_spec.py` — real-C attribute theories on the shared
-  engine (integer core through arrays, structs, unsigned, vectors, control flow, and
-  optimization-triggering patterns), UB-free by construction.
-- `alki_generator.py` — the performance-tuned real-C generator used for the compiler-coverage study;
-  `scriptsizec.py` — the scriptsize-C generator and its validity oracles.
+- `realc_rich.py` — the C attribute theory on the shared engine (the refined grammar, synthesis
+  rules, and completion policy behind the compiler-coverage results: integer core through arrays,
+  structs, unsigned, vectors, control flow, and optimization-triggering patterns), UB-free by
+  construction; `realc_spec.py`, `realc_int_spec.py` — smaller C theories.
+- `scriptsizec.py` — the scriptsize-C generator and its validity oracles.
+- `alki_generator.py` — a historical standalone procedural C generator, retained for reference only;
+  it is **not** used by the paper's coverage results, which come from the shared engine via
+  `realc_rich.py`.
 - `fan2grammar.py`, `tar_emit.py`, `grammars/` — the grammar toolchain and definitions.
 
 **`code/experiments/`** (scripts that run the experiments): the per-RQ harnesses, baselines,

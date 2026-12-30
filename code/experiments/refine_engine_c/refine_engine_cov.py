@@ -93,7 +93,7 @@ def gcov_one(ob):
             continue
         c = cnt.rstrip("*")
         if c.isdigit() and int(c) > 0:
-            covered.add((os.path.basename(src), lineno))
+            covered.add((src, lineno))          # FULL normalized path (no cross-dir basename merge)
     return covered
 
 
@@ -107,7 +107,7 @@ def measure(srcs, W):
     with Pool(W) as p:
         for s in p.imap_unordered(gcov_one, GCNO, chunksize=4):
             covered |= s
-    nontool = sum(1 for (b, l) in covered if not TOOL.match(b))
+    nontool = sum(1 for (p, l) in covered if not TOOL.match(os.path.basename(p)))
     return valid, len(covered), nontool
 
 

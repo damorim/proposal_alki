@@ -81,6 +81,42 @@ remove any trace; revise figure 1 -> feedback loop to refine the grammar") the p
 4. **Sync DONE.** code/src/realc_rich.py is now byte-identical to measured v9 (325 lines); src grammar = v9
    grammar (MD5 d04688b9...). `\rcSpecLines` 249 -> 325.
 
+## HANDOFF_COVERAGE_AUDIT.md (Codex) — all 6 points addressed (2026-12-30, NOT committed)
+
+User bar: remove every fine-tune reference AND lose nothing of substance ("small losses are fine");
+rename RealC/rich-C -> just "C" (a supported language like scriptsize-C). All coverage keys now FULL PATHS.
+
+1. **Rich-C checks-on/off (#3 `alki_seedless` `vbc`) removed from VISIBLE paper.** The only visible uses
+   were eval:abl "Validity on complex C", discussion, and an intro clause. Rewrote all three to rest on the
+   SHARED-ENGINE ablations already present (scriptsize-C 2x2 \abBuOn/\abBuOffReal; range ablation \abRangeBU)
+   + the real C \rcValidGcc/\rcSan. `\genValidVbcOn/Off/\genCampaignN` now appear ONLY inside the excluded
+   `bugfinding` block (verified absent from the PDF via pdftotext). Not a shared-engine checks-off coverage
+   number -- justified: in realc_rich, scope/type-correctness is structural (grammar+template), only the
+   overflow guard is a toggleable check (gates UB-freedom, not compile-acceptance).
+2. **Coverage keys full path.** Driver gcov_one now keys `(normalized full path, line)` (TOOL filter on
+   basename); re-ran all arms. Full-path vs basename differs by ~2 lines (233269 vs 233267) -- negligible,
+   and the paper's "full source path" claim is now literally true.
+3. **gcc acceptance != proof + clang reasons verified.** charc_v9.py (coverage config): gcc 100%, clang
+   86.05% (CI [84.5,87.5]). clang_reasons.py captured WHY clang rejects ~14%: clang's stricter atomic-op
+   argument typing (dominant) + GNU-only constructs (nested fns, GCC builtins, GCC-vector init) -- all
+   gcc-accepted, dialect not invalidity. eval:char now states this + "gcc acceptance is not a proof" +
+   sanitizer-denominator exclusion. Sanitizer-clean 100% / 354 runnable (CI [98.93,100]).
+4. **Fandango same-grammar softened:** "differ only in whether checks run" -> acknowledges different
+   generators/distributions, earlier grammar, different budget/basis; finding scoped.
+5. **Fairness:** YARPGen now 3 disjoint samples (gcc-11.4 mean 210,502 +/- 1740; held-out 219,923 +/- 3678);
+   held-out valid-budget clarified (engine 300/300 by construction vs YARPGen 285-299/300, not credited a
+   larger budget); saturation explicitly not isolated from grammar ("both pure-engine levers").
+6. **README fixed:** alki_generator.py relabeled historical/"not used by coverage results"; realc_rich.py is
+   the coverage theory.
+
+### CORRECTED FINAL NUMBERS (full-path, config-consistent; results_logs/)
+- gcc-11.4: engine **233,409 +/- 143** (4-seed), YARPGen **210,502 +/- 1740** (3-sample), **1.11x**, 100% gcc-valid.
+- held-out gcc-13.3.0: engine **234,517 +/- 269**, YARPGen **219,923 +/- 3678**, **1.07x**, standing preserved.
+- characterization (coverage config 360/3000): gcc **100%**, clang **86.1%** [84.5,87.5], sanitizer-clean **100%**/354 [98.93,100].
+- Macros: \covEngineRefined 233409, \covYarp 210502 (+\covYarpSd), \covEngineVsYarp 1.11x, \covHeldout* updated,
+  \rcValid 86.1 / \rcValidGcc 100 / \rcValidClang 86.1 / \rcValidCI [84.5,87.5] / \rcSanN 354.
+- Terminology: RealC/rich-C -> "C" everywhere visible (labels/refs left internal). Paper compiles clean, 19 pages.
+
 ### Honesty fix surfaced by the re-measurement
 v9 two-compiler validity is **97.9%** (gcc 100%, clang 97.9%), NOT 100% -- the ~2% clang rejects are GNU-C
 extensions (GCC vectors, __int128, nested fns). The old "100% both compilers" claim was corrected in

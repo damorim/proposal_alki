@@ -1,0 +1,18 @@
+{
+  "N": 2000,
+  "config": "maxlen360_peralt3000_targetlen360",
+  "gcc_pct": 100.0,
+  "clang_pct": 86.05,
+  "two_compiler_pct": 86.05,
+  "two_compiler_ci": [
+    84.46,
+    87.5
+  ],
+  "san_ok": 354,
+  "san_total": 354,
+  "san_pct": 100.0,
+  "san_ci": [
+    98.93,
+    100.0
+  ]
+}

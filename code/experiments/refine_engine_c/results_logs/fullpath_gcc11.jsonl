@@ -1,0 +1,8 @@
+{"arm": "engine", "seed": 0, "valid": 300, "nontool": 233269, "total": 248086}
+{"arm": "engine", "seed": 1, "valid": 300, "nontool": 233596, "total": 248487}
+{"arm": "engine", "seed": 2, "valid": 300, "nontool": 233498, "total": 248389}
+{"arm": "engine", "seed": 3, "valid": 300, "nontool": 233272, "total": 248111}
+{"arm": "yarpgen", "sample": 0, "n": 300, "valid": 300, "nontool": 208427}
+{"arm": "yarpgen", "sample": 1, "n": 300, "valid": 300, "nontool": 210394}
+{"arm": "yarpgen", "sample": 2, "n": 300, "valid": 300, "nontool": 212685}
+{"summary": {"engine_mean": 233409, "engine_sd": 142.5, "yarp_mean": 210502, "yarp_sd": 1740.0, "ratio": 1.109, "keys": "full_path"}}

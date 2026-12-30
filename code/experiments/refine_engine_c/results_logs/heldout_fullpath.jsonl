@@ -1,0 +1,8 @@
+{"arm": "engine", "seed": 0, "valid": 300, "nontool": 234062}
+{"arm": "engine", "seed": 1, "valid": 300, "nontool": 234573}
+{"arm": "engine", "seed": 2, "valid": 300, "nontool": 234732}
+{"arm": "engine", "seed": 3, "valid": 300, "nontool": 234700}
+{"arm": "yarpgen", "sample": 0, "valid": 285, "nontool": 224881}
+{"arm": "yarpgen", "sample": 1, "valid": 292, "nontool": 218806}
+{"arm": "yarpgen", "sample": 2, "valid": 299, "nontool": 216082}
+{"summary": {"gcc": "13.3.0", "keys": "full_path", "engine_mean": 234517, "engine_sd": 269.2, "yarp_mean": 219923, "yarp_sd": 3678.0, "ratio": 1.066}}

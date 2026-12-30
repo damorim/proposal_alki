@@ -93,7 +93,7 @@ and we accept them only when they pass that oracle (\S\ref{sec:approach:provenan
 
 We assess these obligations with construction arguments and empirical checks.
 At the \emph{construction} level a proof requires an invariant for each production and the completion policy; rejecting every invalid combination is sufficient but not necessary, since outstanding obligations may be discharged later. For scriptsize-C this
-is the scope reasoning of Fig.~\ref{fig:ssc}; for the C-subset fragment it is a value-range
+is the scope reasoning of Fig.~\ref{fig:ssc}; for the C fragment it is a value-range
 argument that checks whether selected arithmetic result intervals remain within their types (\S\ref{sec:eval:realc}). The C implementation also requires a separate argument for its completion policy and environment; we do not present a full proof here. At the
 \emph{empirical} level we corroborate the theory on its measurable oracle over a large sample with a
 Wilson confidence interval: compiler acceptance for scope and types, \emph{two} independent front ends
