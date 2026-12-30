@@ -1,0 +1,1384 @@
+{
+"order": [
+"start",
+"stmts",
+"stmt",
+"cmp",
+"si",
+"ui",
+"li",
+"wi",
+"fp",
+"vec",
+"svar",
+"slit",
+"uvar",
+"ulit",
+"lvar",
+"wvar",
+"dvar",
+"vvar"
+],
+"rules": {
+"start": [
+[
+{
+"nt": "stmts"
+}
+]
+],
+"stmts": [
+[
+{
+"nt": "stmt"
+}
+],
+[
+{
+"nt": "stmt"
+},
+{
+"nt": "stmts"
+}
+]
+],
+"stmt": [
+[
+{
+"lit": "s=s*16777619u+(unsigned)("
+},
+{
+"nt": "si"
+},
+{
+"lit": ");"
+}
+],
+[
+{
+"lit": "s=s*16777619u+("
+},
+{
+"nt": "ui"
+},
+{
+"lit": ");"
+}
+],
+[
+{
+"lit": "s=s*16777619u+(unsigned)("
+},
+{
+"nt": "li"
+},
+{
+"lit": ");"
+}
+],
+[
+{
+"lit": "s=s*16777619u+(unsigned)("
+},
+{
+"nt": "wi"
+},
+{
+"lit": ");"
+}
+],
+[
+{
+"lit": "s=s*16777619u+(unsigned)((int)("
+},
+{
+"nt": "fp"
+},
+{
+"lit": "));"
+}
+],
+[
+{
+"lit": "s=s*16777619u+vsum("
+},
+{
+"nt": "vec"
+},
+{
+"lit": ");"
+}
+],
+[
+{
+"lit": "if("
+},
+{
+"nt": "cmp"
+},
+{
+"lit": "){"
+},
+{
+"nt": "stmts"
+},
+{
+"lit": "}else{"
+},
+{
+"nt": "stmts"
+},
+{
+"lit": "}"
+}
+],
+[
+{
+"lit": "for(int i=0;i<16;i++){s=s*16777619u+(unsigned)(arr[i%8]);"
+},
+{
+"nt": "stmts"
+},
+{
+"lit": "}"
+}
+],
+[
+{
+"lit": "for(int j=16;j>0;j--){s=s*16777619u+(unsigned)(arr[j%8]);"
+},
+{
+"nt": "stmts"
+},
+{
+"lit": "}"
+}
+],
+[
+{
+"lit": "{int k=0;do{s=s*16777619u+(unsigned)(arr[k%8]);k++;}while(k<8);}"
+}
+],
+[
+{
+"lit": "while(s>3u){s=(s>>1)^((s&1u)*2654435761u);break;}"
+}
+],
+[
+{
+"lit": "switch((unsigned)("
+},
+{
+"nt": "si"
+},
+{
+"lit": ")%4u){case 0:s+=1u;break;case 1:s+=(unsigned)("
+},
+{
+"nt": "si"
+},
+{
+"lit": ");break;case 2:s^=7u;break;default:s+=3u;break;}"
+}
+],
+[
+{
+"lit": "__builtin_memcpy(arr2,arr,sizeof arr2);s+=(unsigned)(arr2["
+},
+{
+"nt": "si"
+},
+{
+"lit": "&7]);"
+}
+],
+[
+{
+"lit": "__builtin_memset(arr2,0,sizeof arr2);s+=(unsigned)(arr2["
+},
+{
+"nt": "si"
+},
+{
+"lit": "&7]);"
+}
+],
+[
+{
+"lit": "for(int t=0;t<64;t++){ga[t]=(ga[t]*3u+gb[t])^((unsigned)t);}s+=ga[0]^ga[63];"
+}
+],
+[
+{
+"lit": "{unsigned acc=0;for(int t=0;t<64;t++){acc+=ga[t]*gb[t];}s+=acc;}"
+}
+],
+[
+{
+"lit": "for(int t=0;t<64;t++){gb[t]=ga[(t*7+1)&63]+gb[t];}s+=gb[31];"
+}
+],
+[
+{
+"lit": "for(int t=0;t<64;t++){ga[t]=gb[t]<ga[t]?gb[t]:ga[t];}s+=ga[7];"
+}
+],
+[
+{
+"lit": "{int ov; s+=(unsigned)__builtin_add_overflow((int)(s&255u),7,&ov)+(unsigned)ov;}"
+}
+],
+[
+{
+"lit": "{int ov; s+=(unsigned)__builtin_mul_overflow((int)(s&255u),3,&ov)+(unsigned)ov;}"
+}
+],
+[
+{
+"lit": "s+=(unsigned)__builtin_popcount(s)+(unsigned)__builtin_clz(s|1u)+(unsigned)__builtin_ctz(s|1u);"
+}
+],
+[
+{
+"lit": "s+=__builtin_bswap32(s)^((unsigned)__builtin_parity(s));"
+}
+],
+[
+{
+"lit": "for(int t=0;t<64;t++){fa[t]=fa[t]*1.5+fb[t];}{unsigned long bb;__builtin_memcpy(&bb,&fa[0],8);s+=(unsigned)bb;}"
+}
+],
+[
+{
+"lit": "for(int t=0;t<64;t++){fb[t]=fa[t]*fb[t]-0.25;}{unsigned long bb;__builtin_memcpy(&bb,&fb[7],8);s+=(unsigned)bb;}"
+}
+],
+[
+{
+"lit": "for(int t=1;t<64;t++){ga[t]+=ga[t-1];}s+=ga[63];"
+}
+],
+[
+{
+"lit": "for(int a=0;a<8;a++){for(int b=0;b<8;b++){ga[a*8+b]+=(unsigned)(a*b);}}s+=ga[20];"
+}
+],
+[
+{
+"lit": "for(int t=0;t<64;t++){ga[t]=ga[t]>gb[t]?ga[t]:gb[t];}s+=ga[9]+ga[40];"
+}
+],
+[
+{
+"lit": "for(int t=0;t<64;t++){fa[t]=fa[t]/(fb[t]*fb[t]+1.0);}{unsigned long bb;__builtin_memcpy(&bb,&fa[3],8);s+=(unsigned)bb;}"
+}
+],
+[
+{
+"lit": "for(int t=0;t<64;t++){fa[t]=__builtin_sqrt(fa[t]*fa[t]+1.0)+fb[t]*0.5;}{unsigned long bb;__builtin_memcpy(&bb,&fa[5],8);s+=(unsigned)bb;}"
+}
+],
+[
+{
+"lit": "{int *pp[4]={&si0,&si1,&gi0,&arr[0]}; s+=(unsigned)(*pp[s&3u]);}"
+}
+],
+[
+{
+"lit": "switch(s&7u){case 0:s+=11u;break;case 1:s*=3u;break;case 2:s^=0xABCDu;break;case 3:s-=7u;break;case 4:s+=ga[0];break;case 5:s^=gb[1];break;case 6:s+=99u;break;default:s+=1u;break;}"
+}
+],
+[
+{
+"lit": "for(int t=0;t<(int)(s&63u);t++){ga[t]+=gb[t]*3u;}s+=ga[0]+ga[1];"
+}
+],
+[
+{
+"lit": "for(int t=0;t<64;t+=2){ga[t]=ga[t]^(gb[t]+7u);}s+=ga[2]^ga[62];"
+}
+],
+[
+{
+"lit": "{unsigned acc=0;for(int t=0;t<64;t++){acc^=ga[t]+gb[t];}s+=acc;}"
+}
+],
+[
+{
+"lit": "{unsigned acc=1u;for(int t=0;t<16;t++){acc*=(ga[t]|1u);}s+=acc;}"
+}
+],
+[
+{
+"lit": "{unsigned mx=0;for(int t=0;t<64;t++){if(ga[t]>mx)mx=ga[t];}s+=mx;}"
+}
+],
+[
+{
+"lit": "{unsigned acc=0;for(int t=0;t<64;t++){if((gb[t]&1u))acc+=ga[t];}s+=acc;}"
+}
+],
+[
+{
+"lit": "{unsigned e=0,o=0;for(int t=0;t<64;t++){if(t&1)o+=ga[t];else e+=gb[t];}s+=e^o;}"
+}
+],
+[
+{
+"lit": "{double acc=0;for(int t=0;t<64;t++){acc+=fa[t]*fb[t];}unsigned long bb;__builtin_memcpy(&bb,&acc,8);s+=(unsigned)bb;}"
+}
+],
+[
+{
+"lit": "for(int t=0;t<64;t++){fa[t]=fa[t]>fb[t]?fa[t]:fb[t];}{unsigned long bb;__builtin_memcpy(&bb,&fa[11],8);s+=(unsigned)bb;}"
+}
+],
+[
+{
+"lit": "{int c=0;for(int t=0;t<64;t++){c+=(ga[t]>gb[t]);}s+=(unsigned)c;}"
+}
+],
+[
+{
+"lit": "for(int t=63;t>0;t--){ga[t]=ga[t-1]+gb[t];}s+=ga[63];"
+}
+],
+[
+{
+"lit": "{unsigned acc=0;for(int t=0;t<16;t++){acc+=ga[(t*5)&63];}s+=acc;}"
+}
+],
+[
+{
+"lit": "{unsigned acc=0;for(int a=0;a<8;a++){for(int b=0;b<8;b++){acc+=ga[a*8+b]*gb[b*8+a];}}s+=acc;}"
+}
+],
+[
+{
+"lit": "{unsigned mn=4294967295u,mx=0;for(int t=0;t<64;t++){unsigned v=ga[t];if(v<mn)mn=v;if(v>mx)mx=v;}s+=mn^mx;}"
+}
+],
+[
+{
+"lit": "{unsigned acc=0;for(int t=0;t<16;t++){acc=acc*31u+ga[t];}s+=acc;}"
+}
+],
+[
+{
+"lit": "for(int t=0;t<64;t++){gb[t]=(ga[t]&1u)?gb[t]+1u:gb[t];}s+=gb[5]+gb[33];"
+}
+],
+[
+{
+"lit": "for(int t=0;t<64;t++){fa[t]=__builtin_floor(fa[t])+__builtin_fabs(fb[t]);}{unsigned long bb;__builtin_memcpy(&bb,&fa[9],8);s+=(unsigned)bb;}"
+}
+],
+[
+{
+"lit": "for(int t=0;t<64;t++){fa[t]=fa[t]*2.5+fb[t]*0.5;}{unsigned long bb;__builtin_memcpy(&bb,&fa[20],8);s+=(unsigned)bb;}"
+}
+],
+[
+{
+"lit": "{vec_t vr=(vv0*vv1)+(vv0^vv1);s+=vr[0]+vr[1]+vr[2]+vr[3];}"
+}
+],
+[
+{
+"lit": "{unsigned a=ga[0],b=gb[0];s+=((a&~b)|(~a&b));}"
+}
+],
+[
+{
+"lit": "{unsigned a=ga[1];s+=(a&(a-1u))^(a|(a+1u));}"
+}
+],
+[
+{
+"lit": "{unsigned a=ga[2],b=gb[2];s+=(a<b?a:b)+(a>b?a:b);}"
+}
+],
+[
+{
+"lit": "{int x=(gi0<0?-gi0:gi0);s+=(unsigned)x;}"
+}
+],
+[
+{
+"lit": "{unsigned a=ga[3];s+=((a+7u)&~7u)^(a<<2)^(a>>3);}"
+}
+],
+[
+{
+"lit": "s+=(unsigned)gadd(si0,si1)+(unsigned)gadd(st.a,gi0);"
+}
+],
+[
+{
+"lit": "s+=gmix(ui0)+gmix(gu0)+gmix(s);"
+}
+],
+[
+{
+"lit": "s+=(unsigned)grec((int)(s&7u));"
+}
+],
+[
+{
+"lit": "{long double a=ld0*1.5L+ld1-0.5L; unsigned long bb;__builtin_memcpy(&bb,&a,8);s+=(unsigned)bb;}"
+}
+],
+[
+{
+"lit": "{long double a=(ld0-ld1)*(ld0+ld1); unsigned long bb;__builtin_memcpy(&bb,&a,8);s+=(unsigned)bb;}"
+}
+],
+[
+{
+"lit": "for(int t=0;t<32;t++){long double a=(long double)ga[t]*1.25L; ld0+=a;}{unsigned long bb;__builtin_memcpy(&bb,&ld0,8);s+=(unsigned)bb;}"
+}
+],
+[
+{
+"lit": "{int K=(int)(s&1u);unsigned acc=0;for(int t=0;t<64;t++){if(K)acc+=ga[t];else acc^=gb[t];}s+=acc;}"
+}
+],
+[
+{
+"lit": "{unsigned acc=0;for(int a=0;a<8;a++)for(int b=0;b<8;b++)acc+=ga[b*8+a];s+=acc;}"
+}
+],
+[
+{
+"lit": "for(int t=0;t<4;t++){ga[t]=ga[t]*ga[t]+1u;}s+=ga[0]+ga[1]+ga[2]+ga[3];"
+}
+],
+[
+{
+"lit": "s+=(unsigned)((ui0+ui1)+(gu0+3u)+(ga[0]+gb[0])+(ga[1]^gb[1])+(ui0*2u));"
+}
+],
+[
+{
+"lit": "{int a=si0;s+=(unsigned)(((a*2)-(a+a))+((a+7)-(7+a)));}"
+}
+],
+[
+{
+"lit": "{unsigned a=ga[5],b=gb[5];s+=(a==b)+(a!=b)+(a<=b)+(a>=b)+(a<b)+(a>b);}"
+}
+],
+[
+{
+"lit": "{unsigned a=ga[6];s+=((a|0u)&a)^((a&0xFFFFFFFFu)|0u)^(a*1u);}"
+}
+],
+[
+{
+"lit": "{int a=st.a,b=st.b;s+=(unsigned)((a>b?a:b)-(a<b?a:b));}"
+}
+],
+[
+{
+"lit": "{gbf.a=(s&31u);gbf.b=((s>>5)&2047u);gbf.c=((s>>16)&65535u);s+=gbf.a+gbf.b+gbf.c;}"
+}
+],
+[
+{
+"lit": "for(int t=0;t<16;t++){gbfa[t].a=(unsigned)t&31u;gbfa[t].b=((unsigned)(t*3))&2047u;gbfa[t].c=((unsigned)(t*7))&65535u;}s+=gbfa[2].a+gbfa[9].c;"
+}
+],
+[
+{
+"lit": "switch(gbf.a&3u){case 0:s+=gbf.b;break;case 1:s+=gbf.c;break;case 2:s^=gbf.a;break;default:s+=1u;}"
+}
+],
+[
+{
+"lit": "__atomic_store_n(&gat,(s&255u),__ATOMIC_RELAXED);s+=__atomic_fetch_add(&gat,3u,__ATOMIC_RELAXED);"
+}
+],
+[
+{
+"lit": "for(int t=0;t<32;t++){__atomic_fetch_xor(&gat,ga[t],__ATOMIC_RELAXED);}s+=__atomic_load_n(&gat,__ATOMIC_RELAXED);"
+}
+],
+[
+{
+"lit": "{unsigned e=(s&255u);if(__atomic_compare_exchange_n(&gat,&e,e+1u,0,__ATOMIC_RELAXED,__ATOMIC_RELAXED))s+=1u;else s+=e;}"
+}
+],
+[
+{
+"lit": "s+=(unsigned)gfp[s%3u](si0,si1);"
+}
+],
+[
+{
+"lit": "for(int t=0;t<16;t++){s+=(unsigned)gfp[t%3](ga[t]&1u?1:2,(int)(gb[t]&255u));}"
+}
+],
+[
+{
+"lit": "{v8u_t x={ga[0],ga[1],ga[2],ga[3],ga[4],ga[5],ga[6],ga[7]};x=x*3u+7u;s+=x[0]+x[3]+x[7];}"
+}
+],
+[
+{
+"lit": "{vi4_t a={(int)(ga[0]&32767u),(int)(ga[1]&32767u),(int)(ga[2]&32767u),(int)(ga[3]&32767u)};vec_t b=__builtin_convertvector(a,vec_t);s+=b[0]+b[1]+b[2]+b[3];}"
+}
+],
+[
+{
+"lit": "vadd(gc,ga,gb);s+=gc[0]+gc[31]+gc[63];"
+}
+],
+[
+{
+"lit": "s=cgoto(s);"
+}
+],
+[
+{
+"lit": "{int m=(int)(s&15u)+1;int vla[m];for(int i=0;i<m;i++)vla[i]=(int)(ga[i&63]&32767u);int acc=0;for(int i=0;i<m;i++)acc+=vla[i];s+=(unsigned)acc;}"
+}
+]
+],
+"cmp": [
+[
+{
+"lit": "("
+},
+{
+"nt": "si"
+},
+{
+"lit": " < "
+},
+{
+"nt": "si"
+},
+{
+"lit": ")"
+}
+],
+[
+{
+"lit": "("
+},
+{
+"nt": "si"
+},
+{
+"lit": " > "
+},
+{
+"nt": "si"
+},
+{
+"lit": ")"
+}
+],
+[
+{
+"lit": "("
+},
+{
+"nt": "si"
+},
+{
+"lit": " != "
+},
+{
+"nt": "si"
+},
+{
+"lit": ")"
+}
+],
+[
+{
+"lit": "("
+},
+{
+"nt": "ui"
+},
+{
+"lit": " < "
+},
+{
+"nt": "ui"
+},
+{
+"lit": ")"
+}
+],
+[
+{
+"lit": "("
+},
+{
+"nt": "fp"
+},
+{
+"lit": " < "
+},
+{
+"nt": "fp"
+},
+{
+"lit": ")"
+}
+],
+[
+{
+"lit": "("
+},
+{
+"nt": "cmp"
+},
+{
+"lit": " && "
+},
+{
+"nt": "cmp"
+},
+{
+"lit": ")"
+}
+],
+[
+{
+"lit": "("
+},
+{
+"nt": "cmp"
+},
+{
+"lit": " || "
+},
+{
+"nt": "cmp"
+},
+{
+"lit": ")"
+}
+]
+],
+"si": [
+[
+{
+"nt": "svar"
+}
+],
+[
+{
+"nt": "slit"
+}
+],
+[
+{
+"lit": "(("
+},
+{
+"nt": "si"
+},
+{
+"lit": " + "
+},
+{
+"nt": "si"
+},
+{
+"lit": ") % 30001)"
+}
+],
+[
+{
+"lit": "(("
+},
+{
+"nt": "si"
+},
+{
+"lit": " - "
+},
+{
+"nt": "si"
+},
+{
+"lit": ") % 30001)"
+}
+],
+[
+{
+"lit": "(("
+},
+{
+"nt": "si"
+},
+{
+"lit": " * "
+},
+{
+"nt": "si"
+},
+{
+"lit": ") % 30001)"
+}
+],
+[
+{
+"lit": "arr[(unsigned)("
+},
+{
+"nt": "si"
+},
+{
+"lit": ") % 8]"
+}
+],
+[
+{
+"lit": "hfn("
+},
+{
+"nt": "si"
+},
+{
+"lit": ", "
+},
+{
+"nt": "si"
+},
+{
+"lit": ")"
+}
+],
+[
+{
+"lit": "("
+},
+{
+"nt": "cmp"
+},
+{
+"lit": " ? "
+},
+{
+"nt": "si"
+},
+{
+"lit": " : "
+},
+{
+"nt": "si"
+},
+{
+"lit": ")"
+}
+],
+[
+{
+"lit": "(int)(("
+},
+{
+"nt": "ui"
+},
+{
+"lit": ") % 30001u)"
+}
+],
+[
+{
+"lit": "(int)(("
+},
+{
+"nt": "li"
+},
+{
+"lit": ") % 30001)"
+}
+],
+[
+{
+"lit": "st.a"
+}
+],
+[
+{
+"lit": "st.b"
+}
+],
+[
+{
+"lit": "st.c"
+}
+],
+[
+{
+"lit": "en"
+}
+],
+[
+{
+"lit": "gi0"
+}
+],
+[
+{
+"lit": "pread(&si0)"
+}
+],
+[
+{
+"lit": "pread(&si1)"
+}
+],
+[
+{
+"lit": "pread(&gi0)"
+}
+]
+],
+"ui": [
+[
+{
+"nt": "uvar"
+}
+],
+[
+{
+"nt": "ulit"
+}
+],
+[
+{
+"lit": "("
+},
+{
+"nt": "ui"
+},
+{
+"lit": " + "
+},
+{
+"nt": "ui"
+},
+{
+"lit": ")"
+}
+],
+[
+{
+"lit": "("
+},
+{
+"nt": "ui"
+},
+{
+"lit": " * "
+},
+{
+"nt": "ui"
+},
+{
+"lit": ")"
+}
+],
+[
+{
+"lit": "("
+},
+{
+"nt": "ui"
+},
+{
+"lit": " & "
+},
+{
+"nt": "ui"
+},
+{
+"lit": ")"
+}
+],
+[
+{
+"lit": "("
+},
+{
+"nt": "ui"
+},
+{
+"lit": " | "
+},
+{
+"nt": "ui"
+},
+{
+"lit": ")"
+}
+],
+[
+{
+"lit": "("
+},
+{
+"nt": "ui"
+},
+{
+"lit": " ^ "
+},
+{
+"nt": "ui"
+},
+{
+"lit": ")"
+}
+],
+[
+{
+"lit": "("
+},
+{
+"nt": "ui"
+},
+{
+"lit": " << ("
+},
+{
+"nt": "ui"
+},
+{
+"lit": " & 31u))"
+}
+],
+[
+{
+"lit": "("
+},
+{
+"nt": "ui"
+},
+{
+"lit": " >> ("
+},
+{
+"nt": "ui"
+},
+{
+"lit": " & 31u))"
+}
+],
+[
+{
+"lit": "("
+},
+{
+"nt": "ui"
+},
+{
+"lit": " / (("
+},
+{
+"nt": "ui"
+},
+{
+"lit": ") | 1u))"
+}
+],
+[
+{
+"lit": "("
+},
+{
+"nt": "ui"
+},
+{
+"lit": " % (("
+},
+{
+"nt": "ui"
+},
+{
+"lit": ") | 1u))"
+}
+],
+[
+{
+"lit": "(unsigned)("
+},
+{
+"nt": "si"
+},
+{
+"lit": ")"
+}
+],
+[
+{
+"lit": "un.u"
+}
+],
+[
+{
+"lit": "gu0"
+}
+]
+],
+"li": [
+[
+{
+"nt": "lvar"
+}
+],
+[
+{
+"lit": "(("
+},
+{
+"nt": "li"
+},
+{
+"lit": " + "
+},
+{
+"nt": "li"
+},
+{
+"lit": ") % 1000000007L)"
+}
+],
+[
+{
+"lit": "(("
+},
+{
+"nt": "li"
+},
+{
+"lit": " * "
+},
+{
+"nt": "si"
+},
+{
+"lit": ") % 1000000007L)"
+}
+],
+[
+{
+"lit": "((long)"
+},
+{
+"nt": "si"
+},
+{
+"lit": ")"
+}
+]
+],
+"wi": [
+[
+{
+"nt": "wvar"
+}
+],
+[
+{
+"lit": "("
+},
+{
+"nt": "wi"
+},
+{
+"lit": " + "
+},
+{
+"nt": "wi"
+},
+{
+"lit": ")"
+}
+],
+[
+{
+"lit": "("
+},
+{
+"nt": "wi"
+},
+{
+"lit": " * "
+},
+{
+"nt": "wi"
+},
+{
+"lit": ")"
+}
+],
+[
+{
+"lit": "("
+},
+{
+"nt": "wi"
+},
+{
+"lit": " ^ "
+},
+{
+"nt": "wi"
+},
+{
+"lit": ")"
+}
+],
+[
+{
+"lit": "((unsigned __int128)"
+},
+{
+"nt": "ui"
+},
+{
+"lit": ")"
+}
+]
+],
+"fp": [
+[
+{
+"lit": "("
+},
+{
+"nt": "dvar"
+},
+{
+"lit": " + "
+},
+{
+"nt": "dvar"
+},
+{
+"lit": ")"
+}
+],
+[
+{
+"lit": "("
+},
+{
+"nt": "dvar"
+},
+{
+"lit": " - "
+},
+{
+"nt": "dvar"
+},
+{
+"lit": ")"
+}
+],
+[
+{
+"lit": "("
+},
+{
+"nt": "dvar"
+},
+{
+"lit": " * "
+},
+{
+"nt": "dvar"
+},
+{
+"lit": ")"
+}
+]
+],
+"vec": [
+[
+{
+"nt": "vvar"
+}
+],
+[
+{
+"lit": "("
+},
+{
+"nt": "vec"
+},
+{
+"lit": " + "
+},
+{
+"nt": "vec"
+},
+{
+"lit": ")"
+}
+],
+[
+{
+"lit": "("
+},
+{
+"nt": "vec"
+},
+{
+"lit": " * "
+},
+{
+"nt": "vec"
+},
+{
+"lit": ")"
+}
+],
+[
+{
+"lit": "("
+},
+{
+"nt": "vec"
+},
+{
+"lit": " ^ "
+},
+{
+"nt": "vec"
+},
+{
+"lit": ")"
+}
+]
+],
+"svar": [
+[
+{
+"lit": "si0"
+}
+],
+[
+{
+"lit": "si1"
+}
+],
+[
+{
+"lit": "sh0"
+}
+],
+[
+{
+"lit": "ch0"
+}
+]
+],
+"slit": [
+[
+{
+"lit": "0"
+}
+],
+[
+{
+"lit": "1"
+}
+],
+[
+{
+"lit": "7"
+}
+],
+[
+{
+"lit": "100"
+}
+],
+[
+{
+"lit": "29999"
+}
+]
+],
+"uvar": [
+[
+{
+"lit": "ui0"
+}
+],
+[
+{
+"lit": "ui1"
+}
+]
+],
+"ulit": [
+[
+{
+"lit": "0u"
+}
+],
+[
+{
+"lit": "3u"
+}
+],
+[
+{
+"lit": "255u"
+}
+]
+],
+"lvar": [
+[
+{
+"lit": "ln0"
+}
+],
+[
+{
+"lit": "ln1"
+}
+]
+],
+"wvar": [
+[
+{
+"lit": "w0"
+}
+]
+],
+"dvar": [
+[
+{
+"lit": "dd0"
+}
+],
+[
+{
+"lit": "dd1"
+}
+]
+],
+"vvar": [
+[
+{
+"lit": "vv0"
+}
+],
+[
+{
+"lit": "vv1"
+}
+]
+]
+}
+}
