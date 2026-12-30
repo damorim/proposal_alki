@@ -1,0 +1,5 @@
+{"arm": "engine_v0", "seed": 0, "valid": 300, "nontool": 201448}
+{"arm": "engine_v0", "seed": 1, "valid": 300, "nontool": 201375}
+{"arm": "engine_v0", "seed": 2, "valid": 300, "nontool": 201571}
+{"arm": "engine_v0", "seed": 3, "valid": 300, "nontool": 200921}
+{"summary": {"v0_mean": 201329, "v0_sd_pop": 245.6, "config": "maxlen360_peralt3000_fullpath"}}

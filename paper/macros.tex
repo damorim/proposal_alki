@@ -259,14 +259,19 @@
 % committed eddf813. YARPGen baseline measured through the SAME driver. (MetaMut, 252,159 non-tool lines,
 % was the INTERNAL refinement reference only -- not reported as a paper baseline, per author.)
 % Coverage keys are FULL normalized source paths (no basename merge), driver refine_engine_cov.py.
-\newcommand{\covEngineBase}{193{,}413}   % shared engine before coverage refinement (v0, default sat)
+% v0 and v9 both measured at the SAME saturation (MAXLEN=360 PER_ALT=3000 TARGETLEN=360) and full-path keys,
+% so the before/after delta isolates GRAMMAR+TEMPLATE refinement (saturation held fixed). The saturation knob
+% is a separate pure-engine lever: v0 at default saturation (180/500) was 193,413 (\covEngineBaseDefault).
+\newcommand{\covEngineBase}{201{,}329}   % v0 grammar, matched saturation 360/3000, full-path, 4-seed, 100% gcc-valid
+\newcommand{\covEngineBaseSd}{246}       % s.d. over the four v0 seeds
+\newcommand{\covEngineBaseDefault}{193{,}413} % v0 grammar at DEFAULT saturation 180/500 (saturation-lever reference)
 \newcommand{\covEngineRefined}{233{,}409}% shared engine after refinement (v9, MAXLEN=360 PER_ALT=3000,
                                           % full-path keys): 4-seed mean 233269/233596/233498/233272, 100% gcc-valid
 \newcommand{\covEngineRefinedSd}{143}    % s.d. over the four seeds
-\newcommand{\covSeeds}{four}             % independent seeds for the refined measurement
+\newcommand{\covSeeds}{four}             % independent seeds for each measurement
 \newcommand{\covYarp}{210{,}502}         % YARPGen, SAME driver, gcc-11.4, mean of three disjoint 300-program samples
 \newcommand{\covYarpSd}{1{,}740}         % s.d. over the three YARPGen samples
-\newcommand{\covRefineGain}{21\%}        % 233409/193413 - 1 = +20.7%
+\newcommand{\covRefineGain}{16\%}        % 233409/201329 - 1 = +15.9% (grammar refinement, saturation held fixed)
 \newcommand{\covEngineVsYarp}{\ensuremath{1.11\times}} % 233409/210502 = 1.109
 \newcommand{\covN}{300}                   % programs per arm
 % Held-out generality: refined engine vs YARPGen through instrumented gcc-13.3.0 (fas10 ~/heldout/build,

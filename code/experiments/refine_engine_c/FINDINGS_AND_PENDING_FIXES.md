@@ -117,6 +117,32 @@ rename RealC/rich-C -> just "C" (a supported language like scriptsize-C). All co
   \rcValid 86.1 / \rcValidGcc 100 / \rcValidClang 86.1 / \rcValidCI [84.5,87.5] / \rcSanN 354.
 - Terminology: RealC/rich-C -> "C" everywhere visible (labels/refs left internal). Paper compiles clean, 19 pages.
 
+## HANDOFF_COVERAGE_AUDIT.md REVISED (Codex, round 2) — addressed (2026-12-30, NOT committed)
+
+Accepts the new measurements as genuine; flags provenance/claim-strength/attribution. All 5 points:
+1. **v0 baseline rerun full-path + MATCHED saturation.** run_v0_fullpath.py (v0 grammar+theory, maxlen=360
+   per_alt=3000, full-path, 4-seed) = **201,329 +/-246** (all 300/300 gcc-valid). So the before/after now
+   isolates GRAMMAR refinement at fixed saturation: 201,329 -> 233,409 = **+16%** (was the conflated +21%).
+   Saturation is a separate lever kept visible: v0 default-sat 193,413 -> v0 matched-sat 201,329 (+4%).
+   \covEngineBase=201329, \covEngineBaseDefault=193413, \covRefineGain=16%, Table row 0.86x.
+2. **Validity claims softened.** "every one is valid by construction" -> "satisfy the modeled constraints by
+   construction"; the RQ3 conflation (all-accepted + 354-sanitizer) split into: all 2000 gcc-accepted +
+   354-sample sanitizer-clean "does not establish every program UB-free"; construction guarantee scoped to
+   modeled constraints + dependence on rules/grammar/template/assumptions. clang-reasons scoped to the
+   500-program diagnostic sample (63 rejected); "did not hand-audit all clang rejections in the full 2000."
+3. **Same-grammar "isolates/proves" downgraded** to "probes / consistent with" across intro, RQ2, discussion,
+   conclusion; stated it compares two different generators on an earlier grammar (not a within-generator
+   ablation); "checks govern validity, not coverage." (SQL self-ablation keeps "isolates" — same generator.)
+4. **Data/fairness:** YARPGen = "three disjoint slices of YARPGen's corpus, not independent campaigns";
+   population s.d. stated; held-out "a program that fails to compile contributes no coverage", equal ATTEMPTED
+   (not valid) budget, "one held-out version does not rule out family-specific overfitting"; covered-location
+   sets claim corrected (driver computes in memory -> regenerated deterministically, not stored verbatim).
+5. **Mechanism/history:** gain attributed to grammar+saturation (pure-engine), checks=validity-not-coverage;
+   added a WARNING at \excludecomment{bugfinding} that restoring a block needs provenance re-check.
+
+Paper compiles clean (now 20 pages incl. refs; was 19 -- added caveats; trimmable). v0 result in
+results_logs/v0_fullpath.jsonl; script run_v0_fullpath.py. \covEngineBase and gain updated.
+
 ### Honesty fix surfaced by the re-measurement
 v9 two-compiler validity is **97.9%** (gcc 100%, clang 97.9%), NOT 100% -- the ~2% clang rejects are GNU-C
 extensions (GCC vectors, __int128, nested fns). The old "100% both compilers" claim was corrected in

@@ -9,8 +9,8 @@ per-input solving or search. Across five formats, it achieves 98--100\% validity
 higher throughput than the measured ISLa and Fandango configurations. The shared engine also
 supports C and SQL through additional theories. The shared engine's C grammar, refined through a
 coverage-feedback loop, reaches more GCC coverage than YARPGen while staying valid by construction;
-a controlled same-grammar comparison shows the gain comes from refining the grammar, not from the
-checks alone. The SQL case study shows
+a controlled same-grammar comparison is consistent with the gain coming from refining the grammar rather
+than from the checks (the checks govern validity, not coverage). The SQL case study shows
 improved validity and query efficiency on SQLite. These results depend on the grammar and constraints;
 generation speed affects end-to-end throughput when generation is a bottleneck.
 \begin{bugfinding}

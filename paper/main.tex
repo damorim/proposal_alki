@@ -41,6 +41,9 @@
 % \begin{bugfinding}...\end{bugfinding}. To RESTORE: change \excludecomment to \includecomment and
 % renumber. Visible RQs are now RQ1=head-to-head, RQ2=coverage, RQ3=ablation (characterization folded into
 % sec:eval:realc, no longer a numbered RQ); the deferred crash/wild subsections carry their own RQ4/RQ5.
+% WARNING: the deferred blocks still contain OLDER procedural/hybrid-generator numbers (e.g. the 5,040-program
+% checks-on/off \genValidVbc*, crash counts). They are NOT used by the current shared-engine narrative; if a
+% block is ever restored, re-verify every enclosed number's generator/provenance before making an active claim.
 \excludecomment{bugfinding}
 
 \input{macros} % numeric results (single source of truth)

@@ -76,8 +76,8 @@ For compiler testing, the shared engine's C grammar, refined through a coverage-
 more GCC coverage than YARPGen while every program remains valid by construction: refinement raises
 coverage from \covEngineBase{} to \covEngineRefined{} lines on the unchanged engine
 (\S\ref{sec:eval:gen:cov}). A controlled same-grammar
-comparison with a syntax-only Fandango baseline isolates the attribute checks' own contribution on a
-fixed grammar. A checks-on/off experiment on SQLite shows validity improves query
+comparison with a syntax-only Fandango baseline probes the attribute checks on that fixed grammar (no
+candidate was rejected); a within-generator checks-on/off experiment on SQLite shows validity improves query
 efficiency. These cases illustrate how the effect depends on the grammar, the constraints, and
 the cost of consuming inputs (\S\ref{sec:discussion:applies}).
 
