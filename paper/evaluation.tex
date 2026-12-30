@@ -651,11 +651,12 @@ exercises the planner, optimizer, and bytecode generator (\sqlDepthValid{} lines
 \texttt{sqlite3.c}), while a query with an unresolved column dies in name resolution
 (\sqlDepthInvalid{}). Because the consumer is cheap---the corpus runs in milliseconds---\tool's
 \sqlGenQps{}~queries/s generation is usable end to end, so at a fixed query budget validity buys more
-coverage: above the schema-only floor (\sqlFloor{} lines), \tool\ covers \sqlEffHundred{} the
-baseline's lines at $100$ queries and reaches $95\%$ of the attainable plateau in \sqlQAlki{}
-queries, over \sqlQBaseFactor{} fewer than the baseline. Both arms saturate at the grammar's
-reachable surface (\sqlPlateau{} lines above floor), so at large budgets the gain is validity and
-query-efficiency rather than a higher ceiling.
+coverage: above the schema-only floor (\sqlFloor{} lines), over three seeds \tool\ covers \sqlEffHundred{}
+the baseline's lines at $100$ queries ($5{,}171{\pm}64$ vs $3{,}151{\pm}629$---also far steadier, since
+which random queries resolve varies run to run) and reaches $95\%$ of the attainable plateau in about
+\sqlQAlki{} queries, more than an order of magnitude fewer than the baseline, which is still short of that
+mark at $6{,}000$. Both arms saturate near the grammar's reachable surface (\sqlPlateau{} lines above
+floor), so at large budgets the gain is validity and query-efficiency rather than a higher ceiling.
 
 \paragraph{Scope.} This is one new domain, not a generalization claim: it shows the engine
 \emph{extends} to a third, structurally different input language through one attribute theory, and
@@ -678,8 +679,8 @@ engine vs the same grammar with the attribute checks off. Coverage is executed l
  & \tool{} (valid-by-constr.) & baseline (checks off)\\
 \midrule
 Validity (SQLite accepts)             & \sqlValidAlki{} & \sqlValidBase{}\\
-Coverage above floor, $N{=}100$       & $5{,}178$ & $3{,}151$~(\sqlEffHundred{})\\
-Queries to $95\%$ of plateau          & \sqlQAlki{} & $>\!3{,}200$~(\textgreater\sqlQBaseFactor{})\\
+Coverage above floor, $N{=}100$ (3 seeds) & $5{,}171${\,\footnotesize$\pm64$} & $3{,}151${\,\footnotesize$\pm629$}~(\sqlEffHundred{})\\
+Queries to $95\%$ of plateau          & $\sim$\sqlQAlki{} & $>\!6{,}000$\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -689,10 +690,11 @@ Queries to $95\%$ of plateau          & \sqlQAlki{} & $>\!3{,}200$~(\textgreater
 compiler ($\sim$$8$\,\textmu s/query)---one new attribute theory on the unchanged engine is \sqlValidAlki{} valid-by-construction,
 against \sqlValidBase{} for the \emph{same} grammar with the checks off (a self-ablation, as in RQ2).
 Valid queries reach the planner while invalid ones die in resolution, so at a fixed budget \tool\
-covers more (\sqlEffHundred{} at $100$ queries) and reaches $95\%$ of the attainable plateau in
-\sqlQAlki{} queries, over \sqlQBaseFactor{} fewer; both saturate at scale, so the gain is validity and
-query-efficiency, not a higher ceiling. It materializes only because the cheap consumer lets
-throughput convert---the regime the C case lacks.
+covers more ($\sqlEffHundred{}$ at $100$ queries) and reaches $95\%$ of the attainable plateau in about
+\sqlQAlki{} queries, more than an order of magnitude fewer (the baseline is still short at $6{,}000$);
+both saturate at scale, so the gain is validity and query-efficiency, not a higher ceiling. It
+materializes because the cheap consumer is generation-bound, so throughput converts---the regime the C
+case lacks.
 \end{rqbox}
 
 \subsection{Threats to Validity}
