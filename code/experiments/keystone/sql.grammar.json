@@ -1,0 +1,685 @@
+{
+ "order": [
+  "col",
+  "lit",
+  "cmp",
+  "tbl",
+  "aggexpr",
+  "wopt",
+  "subq_scalar",
+  "subq_in",
+  "subq_exists",
+  "expr",
+  "pred",
+  "joinpred",
+  "selitem",
+  "sellist",
+  "collist",
+  "gopt",
+  "oopt",
+  "lopt",
+  "from",
+  "select",
+  "query",
+  "start"
+ ],
+ "rules": {
+  "start": [
+   [
+    {
+     "nt": "query"
+    }
+   ]
+  ],
+  "query": [
+   [
+    {
+     "nt": "select"
+    }
+   ],
+   [
+    {
+     "nt": "select"
+    },
+    {
+     "lit": " UNION "
+    },
+    {
+     "nt": "select"
+    }
+   ],
+   [
+    {
+     "nt": "select"
+    },
+    {
+     "lit": " UNION ALL "
+    },
+    {
+     "nt": "select"
+    }
+   ],
+   [
+    {
+     "nt": "select"
+    },
+    {
+     "lit": " INTERSECT "
+    },
+    {
+     "nt": "select"
+    }
+   ],
+   [
+    {
+     "nt": "select"
+    },
+    {
+     "lit": " EXCEPT "
+    },
+    {
+     "nt": "select"
+    }
+   ]
+  ],
+  "select": [
+   [
+    {
+     "lit": "SELECT "
+    },
+    {
+     "nt": "sellist"
+    },
+    {
+     "lit": " FROM "
+    },
+    {
+     "nt": "from"
+    },
+    {
+     "nt": "wopt"
+    },
+    {
+     "nt": "gopt"
+    },
+    {
+     "nt": "oopt"
+    },
+    {
+     "nt": "lopt"
+    }
+   ]
+  ],
+  "sellist": [
+   [
+    {
+     "nt": "selitem"
+    }
+   ],
+   [
+    {
+     "nt": "selitem"
+    },
+    {
+     "lit": ", "
+    },
+    {
+     "nt": "sellist"
+    }
+   ]
+  ],
+  "selitem": [
+   [
+    {
+     "nt": "expr"
+    }
+   ],
+   [
+    {
+     "lit": "count(*)"
+    }
+   ],
+   [
+    {
+     "nt": "aggexpr"
+    }
+   ]
+  ],
+  "aggexpr": [
+   [
+    {
+     "lit": "sum("
+    },
+    {
+     "nt": "col"
+    },
+    {
+     "lit": ")"
+    }
+   ],
+   [
+    {
+     "lit": "max("
+    },
+    {
+     "nt": "col"
+    },
+    {
+     "lit": ")"
+    }
+   ],
+   [
+    {
+     "lit": "min("
+    },
+    {
+     "nt": "col"
+    },
+    {
+     "lit": ")"
+    }
+   ],
+   [
+    {
+     "lit": "avg("
+    },
+    {
+     "nt": "col"
+    },
+    {
+     "lit": ")"
+    }
+   ],
+   [
+    {
+     "lit": "count("
+    },
+    {
+     "nt": "col"
+    },
+    {
+     "lit": ")"
+    }
+   ]
+  ],
+  "expr": [
+   [
+    {
+     "nt": "col"
+    }
+   ],
+   [
+    {
+     "nt": "lit"
+    }
+   ],
+   [
+    {
+     "lit": "("
+    },
+    {
+     "nt": "expr"
+    },
+    {
+     "lit": " + "
+    },
+    {
+     "nt": "expr"
+    },
+    {
+     "lit": ")"
+    }
+   ],
+   [
+    {
+     "lit": "("
+    },
+    {
+     "nt": "expr"
+    },
+    {
+     "lit": " - "
+    },
+    {
+     "nt": "expr"
+    },
+    {
+     "lit": ")"
+    }
+   ],
+   [
+    {
+     "lit": "("
+    },
+    {
+     "nt": "expr"
+    },
+    {
+     "lit": " || "
+    },
+    {
+     "nt": "expr"
+    },
+    {
+     "lit": ")"
+    }
+   ],
+   [
+    {
+     "lit": "abs("
+    },
+    {
+     "nt": "expr"
+    },
+    {
+     "lit": ")"
+    }
+   ],
+   [
+    {
+     "lit": "(CASE WHEN "
+    },
+    {
+     "nt": "pred"
+    },
+    {
+     "lit": " THEN "
+    },
+    {
+     "nt": "expr"
+    },
+    {
+     "lit": " ELSE "
+    },
+    {
+     "nt": "expr"
+    },
+    {
+     "lit": " END)"
+    }
+   ],
+   [
+    {
+     "nt": "subq_scalar"
+    }
+   ]
+  ],
+  "subq_scalar": [
+   [
+    {
+     "lit": "(SELECT "
+    },
+    {
+     "nt": "aggexpr"
+    },
+    {
+     "lit": " FROM "
+    },
+    {
+     "nt": "from"
+    },
+    {
+     "nt": "wopt"
+    },
+    {
+     "lit": ")"
+    }
+   ]
+  ],
+  "subq_in": [
+   [
+    {
+     "lit": "(SELECT "
+    },
+    {
+     "nt": "col"
+    },
+    {
+     "lit": " FROM "
+    },
+    {
+     "nt": "from"
+    },
+    {
+     "nt": "wopt"
+    },
+    {
+     "lit": ")"
+    }
+   ]
+  ],
+  "subq_exists": [
+   [
+    {
+     "lit": "(SELECT 1 FROM "
+    },
+    {
+     "nt": "from"
+    },
+    {
+     "nt": "wopt"
+    },
+    {
+     "lit": ")"
+    }
+   ]
+  ],
+  "pred": [
+   [
+    {
+     "nt": "expr"
+    },
+    {
+     "nt": "cmp"
+    },
+    {
+     "nt": "expr"
+    }
+   ],
+   [
+    {
+     "lit": "("
+    },
+    {
+     "nt": "pred"
+    },
+    {
+     "lit": " AND "
+    },
+    {
+     "nt": "pred"
+    },
+    {
+     "lit": ")"
+    }
+   ],
+   [
+    {
+     "lit": "("
+    },
+    {
+     "nt": "pred"
+    },
+    {
+     "lit": " OR "
+    },
+    {
+     "nt": "pred"
+    },
+    {
+     "lit": ")"
+    }
+   ],
+   [
+    {
+     "lit": "("
+    },
+    {
+     "nt": "expr"
+    },
+    {
+     "lit": " IN "
+    },
+    {
+     "nt": "subq_in"
+    },
+    {
+     "lit": ")"
+    }
+   ],
+   [
+    {
+     "lit": "EXISTS "
+    },
+    {
+     "nt": "subq_exists"
+    }
+   ]
+  ],
+  "cmp": [
+   [
+    {
+     "lit": " = "
+    }
+   ],
+   [
+    {
+     "lit": " > "
+    }
+   ],
+   [
+    {
+     "lit": " < "
+    }
+   ],
+   [
+    {
+     "lit": " >= "
+    }
+   ],
+   [
+    {
+     "lit": " <> "
+    }
+   ],
+   [
+    {
+     "lit": " LIKE "
+    }
+   ]
+  ],
+  "col": [
+   [
+    {
+     "lit": "t1a"
+    }
+   ],
+   [
+    {
+     "lit": "t1b"
+    }
+   ],
+   [
+    {
+     "lit": "t1c"
+    }
+   ],
+   [
+    {
+     "lit": "t2a"
+    }
+   ],
+   [
+    {
+     "lit": "t2b"
+    }
+   ],
+   [
+    {
+     "lit": "t2c"
+    }
+   ],
+   [
+    {
+     "lit": "t3a"
+    }
+   ],
+   [
+    {
+     "lit": "t3b"
+    }
+   ]
+  ],
+  "lit": [
+   [
+    {
+     "lit": "0"
+    }
+   ],
+   [
+    {
+     "lit": "1"
+    }
+   ],
+   [
+    {
+     "lit": "42"
+    }
+   ],
+   [
+    {
+     "lit": "'x'"
+    }
+   ],
+   [
+    {
+     "lit": "'abc'"
+    }
+   ],
+   [
+    {
+     "lit": "3.14"
+    }
+   ],
+   [
+    {
+     "lit": "NULL"
+    }
+   ]
+  ],
+  "from": [
+   [
+    {
+     "nt": "tbl"
+    }
+   ],
+   [
+    {
+     "nt": "tbl"
+    },
+    {
+     "lit": ", "
+    },
+    {
+     "nt": "tbl"
+    }
+   ],
+   [
+    {
+     "nt": "tbl"
+    },
+    {
+     "lit": " JOIN "
+    },
+    {
+     "nt": "tbl"
+    },
+    {
+     "lit": " ON "
+    },
+    {
+     "nt": "joinpred"
+    }
+   ]
+  ],
+  "joinpred": [
+   [
+    {
+     "nt": "pred"
+    }
+   ]
+  ],
+  "tbl": [
+   [
+    {
+     "lit": "t1"
+    }
+   ],
+   [
+    {
+     "lit": "t2"
+    }
+   ],
+   [
+    {
+     "lit": "t3"
+    }
+   ]
+  ],
+  "collist": [
+   [
+    {
+     "nt": "col"
+    }
+   ],
+   [
+    {
+     "nt": "col"
+    },
+    {
+     "lit": ", "
+    },
+    {
+     "nt": "collist"
+    }
+   ]
+  ],
+  "wopt": [
+   [
+    {
+     "lit": ""
+    }
+   ],
+   [
+    {
+     "lit": " WHERE "
+    },
+    {
+     "nt": "pred"
+    }
+   ]
+  ],
+  "gopt": [
+   [
+    {
+     "lit": ""
+    }
+   ],
+   [
+    {
+     "lit": " GROUP BY "
+    },
+    {
+     "nt": "collist"
+    }
+   ]
+  ],
+  "oopt": [
+   [
+    {
+     "lit": ""
+    }
+   ],
+   [
+    {
+     "lit": " ORDER BY "
+    },
+    {
+     "nt": "collist"
+    }
+   ]
+  ],
+  "lopt": [
+   [
+    {
+     "lit": ""
+    }
+   ],
+   [
+    {
+     "lit": " LIMIT 10"
+    }
+   ]
+  ]
+ }
+}

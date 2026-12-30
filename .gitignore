@@ -22,3 +22,10 @@ paper/*.synctex.gz
 # Scratch / backups
 *.bak
 *~
+
+# keystone: sqlite build artifacts (do not commit 3MB source / instrumented binary / gcov data)
+code/experiments/keystone/sqlite-amalgamation-*/
+code/experiments/keystone/*.gcov
+code/experiments/keystone/**/*.gcda
+code/experiments/keystone/**/*.gcno
+code/experiments/keystone/sqlite-amalgamation.zip
