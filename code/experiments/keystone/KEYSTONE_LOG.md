@@ -86,3 +86,11 @@ Second, lighter target (user named it): **protobuf / protoc 34.1** (validity+thr
 - sql_keystone.py  : schema, grammar builder, SQLSpec, valid-by-construction + baseline emit.
 - run_sql_cov.py   : coverage driver over sqlite3_cov (gcov), count- and time-based.
 - (sqlite build dir is gitignored; do not commit the 3MB source or .gcno/.gcda)
+
+## Measured consumer cost (replaces the earlier asserted 10^6x -- that was wrong)
+- sqlite: ~7.9 us/query (prepare+run), measured over 20,000 valid queries (one process, schema
+  startup subtracted).
+- C compiler: ~20 ms for a representative ~130-225 line program at -O3 (clang on this host; no real
+  gcc available locally). gcc -O3 + coverage instrumentation + larger programs would be slower.
+- => measured ratio ~2,500x (clang); honest claim in paper = "three to four orders of magnitude
+  cheaper per input" (10^3-10^4), NOT 10^6. Basis stated in RQ4 intro (~8 us/query vs tens of ms).

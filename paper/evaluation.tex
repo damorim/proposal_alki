@@ -301,17 +301,13 @@ sanitizer-clean runtime prefix for the shared engine's C are reported separately
 
 \begin{table}[t]
 \centering\small
-\caption{GCC coverage in the \emph{optimizer-relevant} stages---middle-end (GIMPLE/tree/IPA) and back-end
-(RTL/codegen)---over $2{,}000$ translation units per arm, three seeds (means; s.d.\ on middle+back). Front-end
-parsing and non-compiler support code (headers, driver) are excluded as not the target of compiler testing. Both
-\emph{Alki} rows use the same bottom-up, valid-by-construction attribute-grammar discipline. \emph{Alki (generic
-engine)} is our language-independent engine (which composes attributed grammar fragments and accepts or rejects
-each composition by checking its attributes) driven by the \textsc{RealC} attribute theory; \emph{Alki (tuned C
-generator)} is a separate, performance-optimized C implementation of the same discipline, reusing none of the
-generic engine's code (\S\ref{sec:approach:effort}). \emph{Fandango (syntax only)} is a syntax-only translation of
-the same C grammar into Fandango, \emph{without} Alki's attribute checks, fed into the generic engine's program
-template; it isolates the attribute checks on an otherwise identical grammar and template. \emph{YARPGen} is a
-dedicated C compiler fuzzer with its own grammar and program distribution.}
+\caption{GCC coverage in the \emph{optimizer-relevant} stages (middle-end: GIMPLE/tree/IPA; back-end:
+RTL/codegen) over $2{,}000$ translation units per arm, three seeds (means; s.d.\ on middle+back);
+front-end parsing and support code excluded. Both \emph{Alki} rows use the same bottom-up
+valid-by-construction discipline: the \emph{generic engine} driven by the \textsc{RealC} theory, and a
+separate \emph{tuned C generator} reusing none of the engine's code (\S\ref{sec:approach:effort}).
+\emph{Fandango (syntax only)} is the same C grammar without Alki's attribute checks, fed through the same
+program template, so it isolates those checks; \emph{YARPGen} is a dedicated C fuzzer with its own grammar.}
 \label{tab:c-coverage}
 \begin{tabular}{lrrrr}
 \toprule
@@ -632,8 +628,9 @@ generation throughput does not convert into more coverage and reach is bounded b
 expressiveness rather than the generator's speed (\S\ref{sec:discussion}). That observation raises the question that actually
 decides when the approach is worthwhile---\emph{when the consumer is cheap, does
 valid-by-construction generation pay off?}---which we test on \textbf{SQLite} (v\sqlVer{}), a query
-processor roughly $10^6\times$ faster per input than a C compiler that still rejects a query not
-typing against its schema.
+processor that prepares and runs a generated query in about $8$\,\textmu s on our host---three to four
+orders of magnitude cheaper per input than compiling a C program (tens of milliseconds)---yet still
+rejects a query that does not type against its schema.
 
 \paragraph{Setup.} We wrote one new attribute theory, \textsc{SQLSpec} (\sqlTheoryLoc{} lines of
 grammar, synthesis rules, and completion policy) on the \emph{unchanged} engine, over a fixed
@@ -683,14 +680,13 @@ engine vs the same grammar with the attribute checks off. Coverage is executed l
 Validity (SQLite accepts)             & \sqlValidAlki{} & \sqlValidBase{}\\
 Coverage above floor, $N{=}100$       & $5{,}178$ & $3{,}151$~(\sqlEffHundred{})\\
 Queries to $95\%$ of plateau          & \sqlQAlki{} & $>\!3{,}200$~(\textgreater\sqlQBaseFactor{})\\
-Per-query depth (valid / unresolved)  & \multicolumn{2}{c}{\sqlDepthValid{} / \sqlDepthInvalid{} lines}\\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{rqbox}
-\textbf{RQ4.} On SQLite---a consumer \textasciitilde$10^6\times$ cheaper per input than a C
-compiler---one new attribute theory on the unchanged engine is \sqlValidAlki{} valid-by-construction,
+\textbf{RQ4.} On SQLite---a consumer three to four orders of magnitude cheaper per input than a C
+compiler ($\sim$$8$\,\textmu s/query)---one new attribute theory on the unchanged engine is \sqlValidAlki{} valid-by-construction,
 against \sqlValidBase{} for the \emph{same} grammar with the checks off (a self-ablation, as in RQ2).
 Valid queries reach the planner while invalid ones die in resolution, so at a fixed budget \tool\
 covers more (\sqlEffHundred{} at $100$ queries) and reaches $95\%$ of the attainable plateau in

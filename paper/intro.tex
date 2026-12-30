@@ -77,7 +77,7 @@ not establish how much of the tuned generator's lead comes from the attribute di
 Whether validity converts into coverage turns on the consumer. Against a C compiler, where each program
 costs seconds, generation speed is not the bottleneck and reach is bounded by the grammar's expressiveness
 (RQ2's same-grammar tie). Against
-SQLite---a consumer about $10^6\times$ cheaper per input---one new attribute theory on the same engine is
+SQLite---a consumer three to four orders of magnitude cheaper per input ($\sim$$8$\,\textmu s/query)---one new attribute theory on the same engine is
 $100\%$ valid-by-construction against $13.8\%$ for the grammar without the checks and reaches $95\%$ of
 attainable coverage in $200$ queries (\S\ref{sec:eval:keystone}). We distill when the discipline pays off
 into a rule keyed on constraint locality and consumer cost (\S\ref{sec:discussion:applies}).
