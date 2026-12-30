@@ -309,3 +309,11 @@
 \newcommand{\sqlEffHundred}{\ensuremath{1.6\times}}         % coverage ratio (above floor) at N=100
 \newcommand{\sqlQAlki}{200}                      % queries for Alki to reach 95% of plateau
 \newcommand{\sqlQBaseFactor}{\ensuremath{16\times}}         % baseline still short at 3,200 (>16x more)
+
+% --- Rich-C validity->coverage ablation on the INSTRUMENTED gcc (the 2x2's expensive-consumer,
+% gap cell). fas09 ~/gccbuild_cov, -O2 -fopenmp, non-tool lines, denom 259,471. Real run:
+% code/experiments/keystone/richc_coverage_ab_result.txt (keystone_c_ab.py).
+\newcommand{\cAbBudget}{2{,}000}         % programs compiled per arm (fixed budget)
+\newcommand{\cAbCovOn}{122{,}527}        % non-tool gcc lines, checks ON (valid-by-construction)
+\newcommand{\cAbCovOff}{18{,}774}        % non-tool gcc lines, checks OFF (invalid; flat with budget)
+\newcommand{\cAbRatio}{\ensuremath{6.5\times}}

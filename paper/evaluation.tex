@@ -596,10 +596,17 @@ measured either forfeit validity or add per-node search, and the one search-free
 hand-author range-restricted productions. (Liveness a top-down emitter can satisfy by routing each value to
 a sink; tar's checksum and CSV's arity are two more synthesized cases, \S\ref{sec:approach:effort}.)
 
-\paragraph{Validity on complex C.} The same \emph{mechanism} carries to the richer C-subset generator of
-RQ2: generating complex C \emph{with} the attribute discipline yields $\genValidVbcOn{}$ valid
-($\genCampaignN{}$ sampled); \emph{without} it (not enforcing declare-before-use or type-correctness),
-$\genValidVbcOff{}$ do, enforced by construction with no solver or repair.
+\paragraph{Validity on complex C, and its effect on coverage.} The same \emph{mechanism} carries to the
+richer C-subset generator of RQ2: generating complex C \emph{with} the attribute discipline yields
+$\genValidVbcOn{}$ valid ($\genCampaignN{}$ sampled); \emph{without} it (not enforcing declare-before-use
+or type-correctness), $\genValidVbcOff{}$ do, enforced by construction with no solver or repair. That
+validity gap converts directly into compiler coverage. Compiling a fixed budget of \cAbBudget{} programs
+through the instrumented gcc (RQ2's protocol, \S\ref{sec:eval:gen:cov}), the valid-by-construction programs
+cover \cAbCovOn{} non-tool gcc lines against \cAbCovOff{} for the checks-off programs (\cAbRatio{}); the
+latter die in the parser, so their coverage stays flat as the budget grows ($18{,}718$ at $100$ programs,
+$18{,}774$ at \cAbBudget{}). On an expensive consumer, invalid inputs cannot be amortized away by volume,
+so here---unlike the no-gap controlled grammar of RQ2, where the checks reject nothing---validity-by-construction
+is the difference between reaching the compiler's depth and not.
 
 \paragraph{Throughput, and what reuse contributes.} We report throughput as an observed comparison
 between implementations, not a claim that the bottom-up direction is fast \emph{per se}: the
@@ -692,9 +699,10 @@ against \sqlValidBase{} for the \emph{same} grammar with the checks off (a self-
 Valid queries reach the planner while invalid ones die in resolution, so at a fixed budget \tool\
 covers more ($\sqlEffHundred{}$ at $100$ queries) and reaches $95\%$ of the attainable plateau in about
 \sqlQAlki{} queries, more than an order of magnitude fewer (the baseline is still short at $6{,}000$);
-both saturate at scale, so the gain is validity and query-efficiency, not a higher ceiling. It
-materializes because the cheap consumer is generation-bound, so throughput converts---the regime the C
-case lacks.
+both saturate at scale, so here the gain is validity and query-efficiency, not a higher ceiling---the
+cheap consumer lets the baseline recover by volume. Where inputs are expensive the same validity gap
+instead yields a large coverage gap rather than mere efficiency (rich C on gcc, \cAbCovOn{} vs
+\cAbCovOff{} lines; \S\ref{sec:eval:abl}).
 \end{rqbox}
 
 \subsection{Threats to Validity}

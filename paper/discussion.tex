@@ -72,16 +72,18 @@ checks to close. On the controlled C grammar they do not: saturation logs no rej
 thousands of synthesis-rule calls, so enforcing the checks changes neither validity nor coverage (RQ2's
 $0.99\times$ tie). Where constraints bind---rich C (RQ3, $100\%$ vs $0\%$ valid) and SQL (RQ4,
 \sqlValidAlki{} vs \sqlValidBase{})---validity-by-construction separates an input that reaches deep
-behavior from one rejected at the front; on SQL we measure this as coverage, a valid query reaching the
-planner while an invalid one dies in name resolution. The second factor is where the bottleneck lies. A
-cheap consumer (SQLite, $\sim$$8$\,\textmu s/query) is generation-bound, so both the discipline's
-throughput and its lack of wasted inputs convert into coverage per unit time (RQ4). An expensive consumer
-(a C compiler, tens of milliseconds per program) is consumer-bound, so absolute reach is set by how many
-programs one can afford to compile and by the grammar's expressiveness, not by generation speed. In short,
-the discipline earns its authoring cost when the constraints bind, and its \emph{throughput} advantage
-pays off additionally when the consumer is cheap enough that generation, not the consumer, is the limit.
-One cell is untested---rich C with the checks off, scored for compiler \emph{coverage}---so whether
-validity converts to reach under an expensive consumer with a real validity gap is a hypothesis this
-evaluation states but does not settle.
+behavior from one rejected at the front. Where the constraints bind, validity-by-construction converts into
+coverage at \emph{any} consumer cost, but how much depends on whether an invalid-heavy baseline can recover
+by volume---and that \emph{flips} with consumer cost. A cheap consumer makes volume free: SQLite runs
+queries in microseconds, so the checks-off baseline eventually nears the same plateau and the discipline's
+win is efficiency (RQ4: $95\%$ of the plateau in \sqlQAlki{} queries against more than an order of magnitude
+for the baseline). An expensive consumer forbids it: each compile is costly and an invalid program dies in
+the parser, so at a fixed budget of \cAbBudget{} rich-C programs through gcc the checks-on arm covers
+\cAbCovOn{} non-tool lines against the checks-off arm's \cAbCovOff{} (\cAbRatio{}, and flat as the budget
+grows; \S\ref{sec:eval:abl}). Validity-by-construction therefore pays off wherever the constraints bind and
+matters \emph{most} where inputs are expensive to consume. Raw \emph{throughput} is the separate axis: it
+converts only when the consumer is cheap enough that generation, not the consumer, is the bottleneck---which
+is why \tool's generation speed helps on SQLite but not against a C compiler, where reach is instead capped
+by the grammar's expressiveness.
 
 The LLM-assisted authoring protocol was not logged or evaluated; we cannot infer its success rate or developer effort from lines of code.

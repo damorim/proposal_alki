@@ -1,0 +1,4 @@
+# rich-C checks ON vs OFF, coverage per program budget (instrumented gcc, -O2 -fopenmp)
+# gcno=556  N=2000  workers=32
+vbc=True  validity(sample)=99.6%  coverage_excl_tools@budget: N=100:113159, N=500:119270, N=2000:122527  (denom 259471)
+vbc=False validity(sample)=0.0%  coverage_excl_tools@budget: N=100:18718, N=500:18760, N=2000:18774  (denom 259471)

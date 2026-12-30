@@ -74,13 +74,17 @@ For compiler testing, the tuned C generator reaches more GCC coverage than YARPG
 (\S\ref{sec:eval:gen:cov}). In the controlled same-grammar comparison, the shared engine and a syntax-only Fandango baseline reach
 similar coverage; the C saturation runs reject no candidate through an attribute rule. The comparison does
 not establish how much of the tuned generator's lead comes from the attribute discipline.
-Whether validity converts into coverage turns on the consumer. Against a C compiler, where each program
-costs seconds, generation speed is not the bottleneck and reach is bounded by the grammar's expressiveness
-(RQ2's same-grammar tie). Against
-SQLite---a consumer three to four orders of magnitude cheaper per input ($\sim$$8$\,\textmu s/query)---one new attribute theory on the same engine is
-$100\%$ valid-by-construction against $13.8\%$ for the grammar without the checks and reaches $95\%$ of
-attainable coverage in $200$ queries (\S\ref{sec:eval:keystone}). We distill when the discipline pays off
-into a rule keyed on constraint locality and consumer cost (\S\ref{sec:discussion:applies}).
+Whether enforcing validity converts into coverage, and whether raw \emph{speed} does, are separate
+questions. Validity converts wherever the constraints \emph{bind}: on a rich C grammar it lifts
+instrumented-gcc coverage from $18{,}774$ to $122{,}527$ non-tool lines at a fixed program budget, and on
+SQLite one new attribute theory on the same engine is $100\%$ valid-by-construction against $13.8\%$ for the
+grammar without the checks (\S\ref{sec:eval:keystone}). The gain is largest where inputs are expensive to
+consume; where the consumer is cheap an invalid-heavy baseline recovers by volume, so the win is efficiency
+($95\%$ of SQLite's attainable coverage in $\sim$$200$ queries, more than an order of magnitude fewer than
+the baseline). Generation \emph{throughput}, by contrast, converts only when the consumer is cheap enough to
+be generation-bound---why \tool's speed helps on SQLite but not against a C compiler, whose per-program cost
+caps reach at the grammar. We distill this into a rule keyed on constraint locality and consumer cost
+(\S\ref{sec:discussion:applies}).
 
 \paragraph{Contributions.}
 \begin{itemize}

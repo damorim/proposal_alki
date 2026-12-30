@@ -94,3 +94,24 @@ Second, lighter target (user named it): **protobuf / protoc 34.1** (validity+thr
   gcc available locally). gcc -O3 + coverage instrumentation + larger programs would be slower.
 - => measured ratio ~2,500x (clang); honest claim in paper = "three to four orders of magnitude
   cheaper per input" (10^3-10^4), NOT 10^6. Basis stated in RQ4 intro (~8 us/query vs tens of ms).
+
+## 2x2 COMPLETED: rich-C checks on/off, COVERAGE on instrumented gcc (fas09)
+Driver keystone_c_ab.py on fas09 (~/gccbuild_cov instrumented gcc; rich-C generator
+~/mbwork/fcgen/alki_seedless.gen_program_plus8, vbc toggles the checks). N=2000, -O2 -fopenmp,
+non-tool lines, denom 259,471. Result (richc_coverage_ab_result.txt):
+  checks ON  (valid): 99.6% valid; coverage 113,159 (N=100) -> 122,527 (N=2000)
+  checks OFF (invalid): 0% valid; coverage 18,718 (N=100) -> 18,774 (N=2000)  [FLAT]
+=> validity-by-construction converts to coverage even for an EXPENSIVE consumer (6.5x gap,
+   checks-off flat because invalid programs die in the parser and cannot be amortized by volume).
+
+## CORRECTED decision rule (this result inverts my earlier framing)
+- Validity-by-construction converts to coverage WHEREVER the constraints BIND (gap exists):
+  shown for SQL (cheap, RQ4) and rich C (expensive, RQ3 extended); the no-gap C grammar ties (RQ2).
+- Magnitude FLIPS with consumer cost: cheap consumer (SQLite) -> baseline recovers by volume ->
+  win is EFFICIENCY (16x fewer queries); expensive consumer (gcc) -> cannot amortize invalid ->
+  win is a large COVERAGE GAP (122,527 vs 18,774). So validity matters MOST when inputs are expensive
+  -- the OPPOSITE of my first (wrong) "pays off when consumer is cheap".
+- Throughput is the SEPARATE axis: converts only when the consumer is cheap enough to be
+  generation-bound (SQLite yes; C compiler no -> reach capped by grammar).
+Paper updated: abstract, intro, RQ3 (coverage ablation), RQ4 box, Discussion 5.2, conclusion.
+fas09 temp programs (42MB) cleaned; kept driver + .out.
