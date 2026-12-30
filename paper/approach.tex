@@ -34,11 +34,11 @@ rule
 computing a parent's attributes from its children's alone and returning $\bot$ when
 the combination is inadmissible. Attributes are \emph{synthesized only}: they are computed from a fragment's children,
 without inherited attributes from its enclosing context. An attribute grammar using only
-synthesized attributes is \emph{S-attributed}, the form our title names. The result can therefore be stored
+synthesized attributes is \emph{S-attributed}. The result can therefore be stored
 with the fragment and reused when it participates in another composition. A predicate $\textsc{Valid}$ on
 $\mathit{Attr}(\langle\mathit{start}\rangle)$ marks the complete inputs.
 
-\paragraph{The attribute theory and how the generator uses it.} We call the tuple
+We call the tuple
 \[
   \mathcal{T} \;=\; \bigl(\mathit{Attr},\; \{\mathit{synth}_p\}_{p\in P},\; \textsc{Valid},\; \mathit{Complete}\bigr)
 \]
@@ -83,7 +83,7 @@ meaning when its children do, and a sequence with overlapping declarations is re
 Consequently, a complete block with an empty free set satisfies C1 and C2 under these rules.
 This is a guarantee about declaration and scope constraints, not about every C semantic rule. The argument assumes the stated grammar and a completion policy that preserves statement order and emits only closed blocks. For a sequence $s_1;s_2$, the invariant gives $f_1$ as the names needed before $s_1$ and $f_2\setminus d_1$ as the additional names needed before $s_2$; their union is therefore the sequence's requirement. Rejecting $d_1\cap d_2\ne\emptyset$ prevents duplicate declarations in that scope. A block hides its local declarations while preserving its free requirements. Induction over the productions yields the claim for a closed block, subject to the stated rules and implementation correspondence.
 
-\paragraph{Designing attributes for a new format.} An attribute design must, for each constraint,
+An attribute design must, for each constraint,
 (1) define the summary a fragment carries, (2) give a rule computing it at each relevant production,
 including rejection of incompatible children, and (3) state what must hold at the start symbol; a
 fragment still carrying an obligation is completed or not emitted, and the rules must preserve their
@@ -91,7 +91,7 @@ meaning under composition. In our implementation, the author states the constrai
 \emph{measurable oracle} for it, an LLM generates the summary, synthesis rules, and completion policy,
 and we accept them only when they pass that oracle (\S\ref{sec:approach:provenance}).
 
-\paragraph{Validating an attribute theory.} We assess these obligations with construction arguments and empirical checks.
+We assess these obligations with construction arguments and empirical checks.
 At the \emph{construction} level a proof requires an invariant for each production and the completion policy; rejecting every invalid combination is sufficient but not necessary, since outstanding obligations may be discharged later. For scriptsize-C this
 is the scope reasoning of Fig.~\ref{fig:ssc}; for the C-subset fragment it is a value-range
 argument that checks whether selected arithmetic result intervals remain within their types (\S\ref{sec:eval:realc}). The C implementation also requires a separate argument for its completion policy and environment; we do not present a full proof here. At the
@@ -117,18 +117,16 @@ is given, so a missing or incorrect rule is not corrected automatically.
 The same mechanism specializes to whatever obligation a format's validity demands; what changes per format
 is the attribute a fragment carries and the policy that discharges it, not the engine. Its most demanding
 case is C, where the attribute grows from a name set to a type and, for well-defined execution, to a
-value range. For comparison, a separate tuned C generator uses a dedicated,
-performance-tuned codebase: its validity-critical core (typed, range-carrying expression fragments composed
-bottom-up with a $\bot$ on any out-of-range or untypable combination) is the identical
-synthesized-attribute composition the engine performs, while its stateful constructs (loops, pointers, the
-variable environment) are assembled in a completion policy, as scriptsize-C's \textsc{emit} assembles
-declarations and blocks. It shares the discipline, not the five-format engine's code; \S\ref{sec:approach:effort}
-accounts that cost, and \S\ref{sec:eval:realc} shows the engine itself, driven only by an attribute theory,
-also reaches compiler code.
+value range. For comparison, a separate tuned C generator uses dedicated procedural code. Its expression
+routine recursively builds operands and returns code with range bounds; its context tracks variables
+and types, and its program routines assemble declarations, statements, and templates. It also emits
+focused program families. It does not consume an S-attributed grammar or reuse the shared engine's
+fragment store. Thus its coverage results assess a different generator, not an optimized implementation
+of the shared engine (\S\ref{sec:eval:realc}).
 
-\paragraph{Types and completion.} The shared-engine C theory records types and value ranges for selected expression nonterminals. Its grammar separates signed, unsigned, floating-point, and vector expressions, and the synthesis rules reject selected inadmissible combinations. The C completion policy supplies declarations, initialization, helper functions, and a checksum-bearing program template. These language-specific choices are part of the correctness argument; the generic engine does not verify C's full type system or the template.
+The shared-engine C theory records types and value ranges for selected expression nonterminals. Its grammar separates signed, unsigned, floating-point, and vector expressions, and the synthesis rules reject selected inadmissible combinations. The C completion policy supplies declarations, initialization, helper functions, and a checksum-bearing program template. These language-specific choices are part of the correctness argument; the shared engine does not verify C's full type system or the template.
 
-\paragraph{Value ranges and observable state.} A further step
+A further step
 carries, per signed-integer expression, a value-range summary: an interval $[\mathit{lo},\mathit{hi}]
 \subseteq R_{\texttt{int}}$ that over-approximates the fragment's runtime value ($R_{\texttt{int}}$ the
 representable range). For selected operations the rules are as follows. \emph{Signed overflow} (the sole source of
@@ -217,17 +215,10 @@ show the engine is not attribute-only.
 
 \begin{table}[t]
   \centering\small
-  \caption{Per-format effort over the shared engine. The authored artifact is the \emph{attribute rule}
-  (the synthesized $\mathit{synth}_p$ deciding which compositions are admissible) and the \emph{driver}
-  building a complete input: a completion policy where attributes carry validity, a construction/procedural
-  emitter where they do not. ``grammar'' is the baseline BNF (\texttt{wc} lines), followed in parentheses by
-  its converted size (nonterminals\,/\,productions); ``carried by'' names the validity mechanism, a dash under ``attr.''\
-  marking a structural constraint with no synthesized summary. The engine, converter, and store
-  ($\approx\!550$ lines) are shared and unchanged across rows. Line counts proxy effort, not development or
-  validation time.}
+  \caption{Per-format code over the shared engine. Grammar size is given in lines, followed by nonterminals/productions. Attribute and driver columns give lines of code; a dash indicates no synthesized summary.}
   \label{tab:effort}
   \setlength{\tabcolsep}{4.5pt}
-  \begin{tabular}{llcccl}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llcccl@{}}
     \toprule
     format & constraint & grammar & attr. & driver & carried by \\
     \midrule
@@ -237,14 +228,13 @@ show the engine is not attribute-only.
     reST         & element form, list numbering    & 38 (29/436) & --           & $\approx\!6$  & grammar \\
     tar          & 512-byte header, size, checksum & 35 (34/365) & --           & $\approx\!166$& procedural \\
     \bottomrule
-  \end{tabular}
+  \end{tabular*}
 \end{table}
 
 The reuse account must also state the separate C-subset generator's cost: the generator of
 \S\ref{sec:eval:gen} that produces the coverage results is a separate $\approx\!580$-line realization
 reusing \emph{none} of the $\approx\!550$-line engine, so the engine-reuse evidence (Table~\ref{tab:effort})
-and the coverage evidence (\S\ref{sec:eval:gen}) are on disjoint code sharing the discipline, not the
-implementation. The five formats are also the RQ1 subjects, not an independent generality sample
+and its coverage evidence (\S\ref{sec:eval:gen}) concern different implementations and construction mechanisms. The five formats are also the RQ1 subjects, not an independent generality sample
 (\S\ref{sec:eval:threats}).
 
 \subsection{A protocol for the grammars and attributes}

@@ -47,3 +47,39 @@ returns) or wholesale porting of #2's families.
 Is "engine matches YARPGen, valid-by-construction, parametric" the result to report
 (keep #1; #2 = baseline/upper-bound), or push further toward #2? See
 FINDINGS_AND_PENDING_FIXES.md for the text fixes this unblocks either way.
+
+## Continued (option B: grind toward #2) — data-driven via feature + coverage diffs
+
+Method switched from blind batches to analyzing the *generated inputs* (user's steer):
+- **feature-diff** (featdiff.py): #2's lead was DENSITY of basic constructs, not exotic
+  features — casts +58, mod +57, for +19.6, switch/case/while ~0 in engine. -> v4 added
+  control-flow-dense + deep casted/mod/shift statement families.
+- **coverage-diff** (covdiff.py, per gcc source file): residual gap is specific passes —
+  gimple-match (match.pd), options-save (optimize/target attrs), ipa-* (call graph),
+  loop-unroll/iv/interchange/unswitch, tree-vect-*, tree-complex, reg-stack (x87).
+  -> v5 added attributed+varied helpers (IPA, options-save), match.pd idioms, loop shapes;
+     v6 added unroll/vectorize-attributed loop helpers, a bigger match.pd idiom batch,
+     more vectorizable loops, more x87.
+
+### Trajectory (non-tool lines, N=300, -O3, 100% valid every step)
+| version | stmt alts | @ default size (360) | @ matched size (~7k B, 3-seed mean) |
+|---|---|---|---|
+| v3 | 106 | 211,359 | — |
+| v4 (density families) | 127 | 213,635 | 220,011 (1-seed) |
+| v5 (IPA/match.pd/loops/attrs) | 141 | 217,962 | 223,559 ± 1,677 |
+| v6 (unroll/vect attrs, more match.pd/vect/x87) | 155 | 219,412 | **224,826 ± 1,209** |
+
+### Head-to-head at matched size (~7k B, N=300, 3 seeds, same driver, -O3)
+- engine v6: **224,826 ± 1,209**  (95.9% of #2)
+- #2 tuned procedural: 234,466 ± 330
+- YARPGen: 211,439 (engine beats it at every version from v3 on)
+
+### Finding (option B)
+Given the same coverage-feedback treatment #2 received, the grammar-parametric engine
+reaches **~96% of the hand-tuned procedural generator** and **exceeds YARPGen**, while
+staying **100% valid-by-construction**. The residual ~4% is concentrated in match.pd
+pattern variety (gimple-match) and IPA identical-code-folding (per-program function
+variety) — hand-tuning artifacts, not a mechanism limit. Diminishing returns set in by
+v6 (pool dilution: more families => each program samples fewer of the strongest).
+Remaining structural lever not yet pulled: per-program function generation (would help
+ipa-icf/inline/sra, but blurs the engine/procedural line).

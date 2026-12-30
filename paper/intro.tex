@@ -37,17 +37,18 @@ their summaries are stored by grammar nonterminal for reuse across inputs.
 The \emph{shared engine} composes fragments and checks their attributes; it is reused across
 languages. A language supplies an \emph{attribute theory}: the summary domain, production-specific
 synthesis rules, validity predicate, and completion policy (\S\ref{sec:approach:attr}). This design
-combines established ideas, including synthesized attributes~\cite{knuth-attr} and component-pool
-reuse~\cite{randoop}. It does not eliminate language-specific engineering: constraints that are
-hard to summarize may require procedural construction or may not suit the approach.
+combines synthesized attributes~\cite{knuth-attr} with a reusable pool of grammar
+fragments, adapting component-pool reuse~\cite{randoop} to constrained input generation. Each
+language still requires its own rules and completion policy. Some constraints are better handled
+by procedural code.
 
 We instantiate the shared engine for five input formats and for a C subset with integers, arrays,
 structs, and GCC vectors. The C theory tracks types and value ranges, while its completion policy
 supplies declarations, initialization, and a program template. The rules target type correctness and
 the modeled sources of undefined behavior, corroborated by compiler and sanitizer checks
 (\S\ref{sec:eval:realc}; scope of the construction claim in \S\ref{sec:approach:attr}). We also evaluate a separate,
-performance-tuned C generator that applies the same discipline. Its results characterize that
-implementation, not the shared engine alone (\S\ref{sec:approach:effort}).
+performance-tuned procedural C generator that also tracks values and types to construct programs.
+It does not use the shared engine or its fragment store; its results characterize that implementation (\S\ref{sec:approach:effort}).
 
 \paragraph{Evaluation.} We compare \tool with ISLa and Fandango across five formats and with
 Fandango and YARPGen on compiler coverage. On scriptsize-C, \tool produces valid inputs at $100\%$ validity
@@ -74,37 +75,16 @@ For compiler testing, the tuned C generator reaches more GCC coverage than YARPG
 (\S\ref{sec:eval:gen:cov}). In the controlled same-grammar comparison, the shared engine and a syntax-only Fandango baseline reach
 similar coverage; the C saturation runs reject no candidate through an attribute rule. The comparison does
 not establish how much of the tuned generator's lead comes from the attribute discipline.
-Whether enforcing validity converts into coverage, and whether raw \emph{speed} does, are separate
-questions. Validity converts wherever the constraints \emph{bind}: on a rich C grammar it lifts
-instrumented-gcc coverage from \cAbCovOff{} to \cAbCovOn{} non-tool lines at a fixed program budget, and on
-SQLite one new attribute theory on the same engine is $100\%$ valid-by-construction against $13.8\%$ for the
-grammar without the checks (\S\ref{sec:eval:keystone}). The gain is largest where inputs are expensive to
-consume; where the consumer is cheap an invalid-heavy baseline recovers by volume, so the win is efficiency
-($95\%$ of SQLite's attainable coverage in $\sim$$200$ queries, more than an order of magnitude fewer than
-the baseline). Generation \emph{throughput}, by contrast, converts only when the consumer is cheap enough to
-be generation-bound---why \tool's speed helps on SQLite but not against a C compiler, whose per-program cost
-caps reach at the grammar. We distill this into a rule keyed on constraint locality and consumer cost
-(\S\ref{sec:discussion:applies}).
+In checks-on/off experiments, validity improves coverage on a rich C grammar and query efficiency
+on SQLite. These cases illustrate how the effect depends on the grammar, the constraints, and the
+cost of consuming inputs (\S\ref{sec:discussion:applies}).
 
 \paragraph{Contributions.}
 \begin{itemize}
-  \item A bottom-up generation discipline that represents semantic obligations as synthesized
-    attributes and discharges them through composition, without a solver or backtracking, along
-    with a dictionary for reusing fragments (\S\ref{sec:approach}); a format-independent engine
-    realizes it across five grammar formats with modest per-format code, and we quantify its reuse
-    and limitations: procedural construction for constraints such as tar's checksum, and the cost of the
-    dedicated codebase behind the C-subset generator (\S\ref{sec:approach:effort}).
-  \item A characterization of the tuned C generator over $30{,}000$ programs (feature incidence; nested
-    checked/compiled/executed populations; sanitizer results with a confidence interval) and an
-    evaluation of validity, throughput, and $k$-path diversity against grammar-based generators across five
-    formats, with ablations that separate environment-tracking from generation \emph{direction} and isolate
-    \emph{fragment reuse} as one contributor to throughput, each mechanism measured against a controlled
-    generator rather than a solver (\S\ref{sec:eval:char},~\S\ref{sec:eval:abl}).
-  \item A compiler-coverage evaluation of Alki's C generation---in two implementations of the same
-    discipline---against YARPGen and Fandango, including a controlled same-grammar comparison that isolates
-    the attribute checks' contribution to coverage (\S\ref{sec:eval:gen:cov}).
-  \item A fast-consumer case study (SQL on SQLite) showing the engine extends to a third domain through
-    one attribute theory and that, where the consumer is cheap, valid-by-construction generation buys more
-    coverage per query budget, and a resulting characterization of when the discipline pays off, keyed on
-    constraint locality and consumer cost (\S\ref{sec:eval:keystone},~\S\ref{sec:discussion:applies}).
+  \item A grammar-parametric generator that composes fragments with synthesized attributes and
+  reuses them across inputs, together with an assessment of language-specific authoring costs.
+  \item An evaluation of validity, throughput, and diversity across five formats, and ablations
+  of generation direction, constraint tracking, and fragment reuse.
+  \item C compiler coverage comparisons, including a same-grammar check of the attributes' contribution,
+  and a SQL case study examining validity and coverage at a fixed query budget.
 \end{itemize}

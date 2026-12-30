@@ -22,32 +22,36 @@
 % \excludecomment{bugfinding} in main.tex. To RESTORE: \includecomment{bugfinding} and renumber
 % (the visible ablation RQ4 goes back to RQ6; the deferred crash/wild subsections are RQ4/RQ5).
 
-We evaluate \tool, our store-backed bottom-up input generator, as a \emph{generator}: how good are
-the inputs it produces? RQ1 follows Fandango's five benchmark subjects and principal generation
-metrics~\cite{fandango}, with a shorter budget and different validity sampling. Fandango also studies
-expressiveness and GIF/SVG case studies; our evaluation does not reproduce those studies.
+Table~\ref{tab:eval-map} summarizes the evaluation. RQ1 follows the five benchmark subjects
+and generation metrics of Fandango~\cite{fandango}; it does not reproduce Fandango's
+expressiveness or GIF/SVG studies. We also characterize the C programs produced by the two
+implementations before reporting compiler coverage.
 
-\begin{description}
-  \item[RQ1 (Head-to-head with grammar-based generators).] Is \tool a better input generator than the
-    grammar-based state of the art (Fandango, ISLa) on speed, diversity, conciseness, and validity,
-    including a constrained-C deep dive?
-  \item[RQ2 (Coverage reach).] How much of a real compiler do \tool's valid inputs exercise,
-    relative to a syntax-only grammar baseline and generative baselines?
-  \item[RQ3 (Ablation).] Which mechanisms drive \tool's results, and is each justified?
-  \item[RQ4 (When it pays off).] In a domain with a \emph{cheap} consumer, does
-    valid-by-construction generation convert into coverage, and does the engine generalize there?
-\end{description}
-\paragraph{Two C generators, named once.} C below is generated two ways, both applying the same
-bottom-up valid-by-construction discipline; we fix the names here and label every C result by which one
-produced it. The \emph{shared engine} is the format-parametric engine that also drives the five formats,
-run on the \textsc{RealC} attribute theory (\S\ref{sec:approach:attr}); it produces the C validity and
-sanitizer characterization (\S\ref{sec:eval:realc}) and the controlled same-grammar coverage comparison
-(the \emph{generic engine} row of Table~\ref{tab:c-coverage}). The \emph{tuned C generator} is a separate,
-performance-optimized implementation in dedicated code that reuses none of the engine and is not derived
-from it automatically (\S\ref{sec:approach:effort}); it produces the $30{,}000$-program feature
-characterization (\S\ref{sec:eval:realc}) and the YARPGen coverage comparison (the \emph{tuned} row of
-Table~\ref{tab:c-coverage}). RQ3's ablations use controlled microbenchmarks. We then answer the four
-research questions.
+\begin{table}[t]
+\centering\small
+\caption{Evaluation questions and principal comparisons.}
+\label{tab:eval-map}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l >{\raggedright\arraybackslash}p{.205\linewidth} >{\raggedright\arraybackslash}p{.255\linewidth} >{\raggedright\arraybackslash}p{.365\linewidth}@{}}
+\toprule
+ & Question and subjects & Comparison & Main result \\
+\midrule
+RQ1 & Validity, speed, diversity; five formats & Shared engine vs.\ ISLa and Fandango & 98--100\% valid; higher $k$-path on four formats. \\
+\addlinespace[2pt]
+RQ2 & GCC coverage; C programs & Tuned C vs.\ YARPGen; shared engine vs.\ syntax-only Fandango & Tuned C leads YARPGen; shared engine and syntax-only baseline are close. \\
+\addlinespace[2pt]
+RQ3 & Scope, ranges, and reuse & Controlled generators and checks-on/off ablations & Scope tracking preserves validity; reuse improves throughput. \\
+\addlinespace[2pt]
+RQ4 & Validity and coverage; SQL on SQLite & Shared engine with checks on vs.\ off & Checks improve validity and coverage per query; both arms converge. \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The \emph{shared engine} runs the five-format experiments, the \textsc{RealC} C theory, and the SQL
+case. The \emph{tuned C generator} is a separate procedural generator that tracks types and ranges.
+It does not use the shared engine, its grammar interface, or its fragment store. Its coverage comparison with
+YARPGen therefore evaluates the two complete generators, including their different grammars.
+The shared-engine comparison with Fandango uses the same C grammar and template to examine the
+attribute checks. Section~\ref{sec:approach:effort} describes the implementation costs.
 
 \begin{bugfinding}
 \paragraph{Bug-finding (deferred).} With a separate C-subset generator built on the same bottom-up
@@ -134,13 +138,13 @@ published transcript on different hardware. The RQ2 coverage experiment runs on 
 with an instrumented gcc build, whose parallelism speeds the measurement, not any one generator. The draft is accompanied by source, experiment scripts, and available result summaries. A full
 claim-to-data manifest and a public anonymous artifact remain to be prepared.
 
-\subsection{The Real-C Generator and the Shared Engine}
+\subsection{C Generator Characterization}
 \label{sec:eval:realc}
 \label{sec:eval:char}
 
-\paragraph{The tuned C generator.} This separate, performance-optimized C generator builds C programs bottom-up
-from the valid-by-construction discipline, with no seed and no mutation (\S\ref{sec:approach:effort}); it applies
-the same discipline as \tool's shared engine but in dedicated code, reusing none of the engine. Over a
+\paragraph{The tuned C generator.} This separate C generator uses procedural templates and
+recursive expression construction with type and range tracking. It does not use the shared engine
+or its fragment store (\S\ref{sec:approach:effort}). Over a
 fixed sample of $\charN{}$ programs we report three \emph{nested} populations, each over the full-sample
 denominator so no failure silently leaves the count: \emph{checked} (emitted under the construction
 invariants, $100\%$); \emph{compiled} (accepted by \texttt{gcc-12} \emph{and} \texttt{clang}, both
@@ -155,7 +159,7 @@ others. They are emitted at $\charTput{}$ programs/s on one thread. An UBSan+ASa
 over $\charUBn{}$ executed programs finds no counterexample (sanitizer-clean $\charUBfree{}$, Wilson CI
 $\charUBci{}$).
 
-\paragraph{The shared engine on C.} The preceding characterization describes the separate tuned C generator. We now examine whether the
+The preceding characterization describes the separate tuned C generator. We now examine whether the
 generality claim of \S\ref{sec:approach:attr} (that everything language-specific lives in the attribute
 theory, leaving the engine fixed) holds on the shared engine itself: the same engine that drives the five grammar
 formats, byte for byte, also generates a substantial C-subset fragment when given nothing but a new attribute
@@ -173,15 +177,19 @@ runs. We generate \rcN{} programs, apply the two-compiler acceptance oracle of \
 \texttt{gcc}~11.4 and \texttt{clang} must accept) with a Clang UBSan${+}$ASan runtime check on
 \rcSanN{} runnable programs from a prefix, and measure compiler coverage separately. Sanitizer build failures and timeouts are excluded from that runtime denominator.
 
-\paragraph{Results: validity.} Every program is accepted by both compilers (\rcValid{} two-compiler
+Every program is accepted by both compilers (\rcValid{} two-compiler
 validity, Wilson CI \rcValidCI{}) and no sanitizer counterexample appears in this run's \rcSanN{} runtime checks
 (\rcSan{} sanitizer-clean, CI \rcSanCI{}; a cost-bounded prefix for the shared engine, distinct from
 the tuned generator's \charUBn{}-program executed sample above). A fresh run of the checked-in shared engine on gcc~11.4 and clang~15 accepted all $300$ programs; all $100$ runnable programs in its sanitizer prefix passed Clang UBSan and ASan.
 
-\paragraph{Results: coverage.} We compare the shared engine with Fandango, YARPGen, and the tuned C generator in RQ2. Earlier shared-engine coverage logs do not pin all revisions and used basename-based source keys; RQ2 instead uses fresh runs and full source paths.
+We compare the shared engine with Fandango, YARPGen, and the tuned C generator in RQ2. Earlier shared-engine coverage logs do not pin all revisions and used basename-based source keys; RQ2 instead uses fresh runs and full source paths.
 
 \subsection{RQ1: Head-to-Head with Grammar-Based Generators}
 \label{sec:eval:rq1}
+
+Across the five subjects, the shared engine produces 98--100\% valid inputs and has higher
+$k$-path coverage than Fandango on four. It also produces valid inputs substantially faster in
+the measured configurations. Table~\ref{tab:rq1} reports the results and their timing basis.
 
 \paragraph{Setup.} Each of the five subjects is generated for a fixed $20$\,s wall-clock budget over
 $10$ independent seeds (means; ISLa's figures are from its recorded transcript). Validity uses each
@@ -211,7 +219,7 @@ significant by Mann--Whitney ($\hat{A}_{12}{=}0.99$, $p<3\times10^{-4}$; ISLa's 
 non-comparable denominator, marked n/c). Its programs average $221$ characters to Fandango's $20$, so
 the speed is not bought with simpler outputs.
 
-\paragraph{The other four subjects.} The pattern holds on CSV, XML, tar, and reStructuredText, once
+The pattern holds on CSV, XML, tar, and reStructuredText, once
 each constraint is enforced by construction. On XML, tar, and reStructuredText \tool's $k$-path
 significantly exceeds Fandango's ($40.1\%$, $28.6\%$, $42.7\%$ against $39.3\%$, $26.9\%$, $38.2\%$;
 $\hat{A}_{12}\!\approx\!1.0$, $p<2\!\times\!10^{-4}$); on CSV it is significantly \emph{below}, by a
@@ -225,16 +233,10 @@ $\approx$$24{,}000$/s), but through dedicated emission code, not the attribute m
 
 \begin{table}[t]
   \centering\small
-  \caption{RQ1 on the five Fandango subjects: each tool in its best configuration,
-  identical grammar, a $20$\,s budget, $10$ seeds (means). \emph{speed}~=~estimated valid inputs/s;
-  \emph{valid}~=~\% accepted by the reference oracle; \emph{$k$-path}~=~coverage at $k{=}4$;
-  best of each comparable Fandango/\tool pair in bold. The scriptsize-C speed comparison uses
-  \tool's build-excluded emission time and Fandango's startup-inclusive wall time. $^{\dagger}$ISLa's $k$-path uses its own
-  denominator (n/c). Protocol, significance tests, and the build-inclusive cross-check are in
-  the text.}
-  \label{tab:rq1}
+  \caption{RQ1: validity (\%), estimated valid inputs/s, and $k$-path coverage ($k=4$); means over ten seeds. ISLa's $k$-path denominator is not comparable. The scriptsize-C timing bases differ; see text.}
+\label{tab:rq1}
   \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{l rrr rrr rrr}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l rrr rrr rrr@{}}
     \toprule
     & \multicolumn{3}{c}{ISLa} & \multicolumn{3}{c}{Fandango} & \multicolumn{3}{c}{\tool} \\
     \cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
@@ -246,7 +248,7 @@ $\approx$$24{,}000$/s), but through dedicated emission code, not the attribute m
     tar  & 0.3 & 100 & n/c$^{\dagger}$ & 11.9 & 100 & 26.9 & \textbf{24{,}000} & 100 & \textbf{28.6} \\
     reST & 8.2 & 99.5 & n/c$^{\dagger}$ & 374 & 97.8 & 38.2 & \textbf{244{,}000} & \textbf{98.4} & \textbf{42.7} \\
     \bottomrule
-  \end{tabular}
+  \end{tabular*}
 \end{table}
 
 \paragraph{Constrained-C deep dive: head-to-head under a shared oracle.}
@@ -271,23 +273,21 @@ the $\approx$$1{,}150\times$ of the $20$\,s comparison for two namable reasons: 
 Fandango's rate decline, and here the mean sizes are closer. The sweep reports sensitivity to output length: across mean sizes from \cgenSweepLoSize{} to \cgenSweepHiSize{} characters
 \tool holds \cgenAlkiValidRate{} validity at \cgenSweepHiTput{}--\cgenSweepLoTput{} valid programs per second.
 
-\begin{rqbox}
-\textbf{RQ1.} \tool\ is valid-by-construction across five formats ($100\%$ on scriptsize-C, $98$--$100\%$
-elsewhere) and produces valid inputs orders of magnitude faster than Fandango on the same host (ISLa's
-published rate is lower still, on different hardware), with higher $k$-path diversity on four of the five.
-\end{rqbox}
-
 \subsection{RQ2: Compiler Coverage Reach}
 \label{sec:eval:gen}
 \label{sec:eval:gen:cov}
 
-We measure how much of a production compiler Alki's generated C exercises, in two implementations of the same
-discipline---the generic engine driven by the \textsc{RealC} theory and the tuned C generator
+The tuned C generator covers more GCC optimizer code than YARPGen. In the controlled
+same-grammar comparison, the shared engine and syntax-only Fandango cover similar code;
+that comparison does not explain the tuned generator's lead.
+
+We measure how much of a production compiler is exercised by C programs from the shared engine
+driven by the \textsc{RealC} theory and the separate procedural C generator
 (\S\ref{sec:approach:effort})---against two baselines: a syntax-only Fandango translation of the same C grammar
 and the dedicated C compiler fuzzer YARPGen~\cite{yarpgen}. For the Fandango baseline we export every production
 and check that conversion back yields the original grammar, then generate statement fragments \emph{without}
-Alki's attribute checks and insert them into the generic engine's C template; this baseline isolates the
-attribute checks on an otherwise identical grammar and template. YARPGen's generated function and header form its
+Alki's attribute checks and insert them into the shared engine's C template. This comparison examines
+the checks under the same grammar and template, although the generators may sample different distributions. YARPGen's generated function and header form its
 translation unit; it and the tuned C generator use their own richer grammars and program distributions, as a
 cross-generator reference.
 
@@ -301,42 +301,33 @@ sanitizer-clean runtime prefix for the shared engine's C are reported separately
 
 \begin{table}[t]
 \centering\small
-\caption{GCC coverage in the \emph{optimizer-relevant} stages (middle-end: GIMPLE/tree/IPA; back-end:
-RTL/codegen) over $2{,}000$ translation units per arm, three seeds (means; s.d.\ on middle+back);
-front-end parsing and support code excluded. Both \emph{Alki} rows use the same bottom-up
-valid-by-construction discipline: the \emph{generic engine} driven by the \textsc{RealC} theory, and a
-separate \emph{tuned C generator} reusing none of the engine's code (\S\ref{sec:approach:effort}).
-\emph{Fandango (syntax only)} is the same C grammar without Alki's attribute checks, fed through the same
-program template, so it isolates those checks; \emph{YARPGen} is a dedicated C fuzzer with its own grammar.}
+\caption{GCC middle- and back-end coverage over 2,000 programs per arm (three-seed means; s.d. for the sum). The shared engine and syntax-only Fandango use the same grammar and template.}
 \label{tab:c-coverage}
-\begin{tabular}{lrrrr}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
 \toprule
 Generator & middle & back & middle+back & s.d. \\
 \midrule
 \multicolumn{5}{l}{\emph{Cross-generator (each tool's own grammar and distribution)}}\\
-Alki (tuned C generator)                     & 112,840 & 57,367 & 170,208 & 352 \\
+Procedural C generator                     & 112,840 & 57,367 & 170,208 & 352 \\
 YARPGen                                        & 104,245 & 55,999 & 160,244 & 353 \\
 \midrule
-\multicolumn{5}{l}{\emph{Same grammar and template (isolates the attribute checks)}}\\
-Alki (generic engine, \textsc{RealC} theory) &  85,779 & 52,072 & 137,851 & 1{,}050 \\
+\multicolumn{5}{l}{\emph{Same grammar and template (checks on vs. syntax only)}}\\
+Alki (shared engine, \textsc{RealC}) &  85,779 & 52,072 & 137,851 & 1{,}050 \\
 Fandango (syntax only)                        &  87,622 & 52,088 & 139,710 &  80 \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table}
 
 \paragraph{Results.} The tuned C generator reaches the most coverage, while the controlled comparison
 shows similar coverage with and without the shared engine's attribute checks. In the optimizer-relevant
 stages (Table~\ref{tab:c-coverage}), the tuned generator reaches $170{,}208$ middle+back locations, ahead of the dedicated fuzzer YARPGen
-($160{,}244$; $1.06\times$) and well ahead of Fandango ($139{,}710$), at low variance (s.d.\ $352$). Because the
-tuned generator applies the same bottom-up, valid-by-construction discipline as the generic engine
-(\S\ref{sec:approach:effort}), this is a compiler-coverage result for the Alki approach, reached with no seed
-corpus.
+($160{,}244$; $1.06\times$) and well ahead of Fandango ($139{,}710$), at low variance (s.d.\ $352$). This result characterizes the separate procedural C generator; it does not establish coverage for the shared engine or attribute-grammar mechanism.
 
-The controlled comparison is narrower, and we are explicit about what it isolates. On the \emph{same} grammar and
-template, the generic engine ($137{,}851$) and the syntax-only Fandango baseline ($139{,}710$) reach essentially
+The controlled comparison uses the same grammar and template, though the generators can sample different distributions. On the \emph{same} grammar and
+template, the shared engine ($137{,}851$) and the syntax-only Fandango baseline ($139{,}710$) reach essentially
 the same coverage ($0.99\times$), and instrumenting saturation under the same three seeds recorded no rejection
 among $47{,}434$--$47{,}657$ synthesis-rule calls per seed (excluding other pool exclusions such as length limits
-and duplicate fragments). On that grammar the attribute checks are never the binding constraint, so its coverage
+and duplicate fragments). On that grammar the attribute checks did not bind in these saturation runs, so its coverage
 reflects the grammar and template rather than the checks; the tuned generator's richer grammar and program distribution may contribute to its lead. This comparison
 does not determine how much the attribute discipline contributes. The checks can bind: extending the grammar with $\pm(2^{31}{-}1)$ signed literals makes the C theory
 reject 32--34 candidate compositions per seed whose inferred intervals may leave the signed range, and auditing
@@ -349,13 +340,6 @@ feedback, but its lead over YARPGen is preserved on a held-out gcc~\coHeldoutVer
 (\S\ref{sec:eval:threats}), so the ranking is not an artifact of that single target; three seeds do not establish
 equivalence, and coverage reach is not itself a bug-finding result. All coverage data, including per-stage counts
 and the covered-location sets, is retained with the artifact.
-
-\begin{rqbox}
-\textbf{RQ2.} In the optimizer-relevant stages, Alki's tuned C generator covers more than YARPGen ($1.06\times$)
-and Fandango; on the same grammar and template the generic engine ties a syntax-only baseline ($0.99\times$), so
-the attribute checks are not the binding constraint there---the lead is grammar- and distribution-driven, and
-holds on a held-out gcc.
-\end{rqbox}
 
 \begin{bugfinding}
 \subsection{RQ4: Constructive Reach of Crash-Triggering Structure}
@@ -533,17 +517,15 @@ construct scope, did not convert reach into discovery.
 \subsection{RQ3: Ablation}
 \label{sec:eval:abl}
 
-We ablate \tool's mechanisms, each on the signal it targets (Table~\ref{tab:ablation}).
+Tracking scope preserves validity in both generation directions. For signed arithmetic,
+bottom-up range summaries and a constructive top-down policy both avoid overflow. Fragment
+reuse improves throughput in the measured ablation (Table~\ref{tab:ablation}).
 
 \begin{table}[t]
 \centering\small
-\caption{RQ3 ablations: each mechanism measured on the signal it targets. \emph{Inherited} scope is held by
-environment-tracking regardless of direction; the \emph{synthesized} overflow constraint is where bottom-up
-discharge-by-construction matters (no-search top-down collapses with expression depth, and the search-free
-top-down alternative must hand-author range-restricted productions); fragment \emph{reuse} is the bottom-up
-discipline's distinctive throughput contribution.}
+\caption{RQ3 ablations of scope, signed-overflow constraints, and fragment reuse.}
 \label{tab:ablation}
-\begin{tabular}{llr}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llr@{}}
 \toprule
 configuration & metric & result \\
 \midrule
@@ -561,7 +543,7 @@ constructive range-aware top-down  & UB-free & \abRangeCtorBU{} (search-free) \\
 reuse on  & prog/s & $\abReuseOn{}$ \\
 reuse off & prog/s & $\abReuseOff{}$ ($\abReuseRatio{}$) \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table}
 
 \paragraph{What the ablation isolates.} We vary two axes: generation \emph{direction} (bottom-up vs
@@ -579,7 +561,7 @@ for which a symbol table has no analogue), and there the bottom-up discipline ad
 synthesized obligations by construction (next paragraph), and it stores each fragment's validity as a
 synthesized summary, so fragments \emph{reuse} across inputs.
 
-\paragraph{A synthesized obligation a symbol table cannot discharge without search.} \emph{Value-range} (the
+\paragraph{Value ranges.} \emph{Value-range} (the
 summary keeping signed arithmetic overflow-free) is synthesized: whether $e_1\mathbin{op}e_2$ overflows is a
 property of its operands' ranges, not the context. We test this on signed-\texttt{int} $\{+,-,*\}$
 arithmetic, where signed overflow is the only UB, by an independent oracle
@@ -609,11 +591,7 @@ cover \cAbCovOn{} \emph{non-tool} gcc lines against \cAbCovOff{} for the checks-
 three seeds, s.d.\ $96$ and $3$); non-tool lines are whole-compiler lines with the build tooling excluded
 (denominator $259{,}471$), a broader count than RQ2's optimizer-relevant middle+back, so the two numbers are
 not comparable. The checks-off programs die in the parser, so their coverage stays essentially flat as the
-budget grows (${\approx}18{,}780$ from $100$ to \cAbBudget{} programs). On an expensive consumer, invalid inputs cannot be amortized away by volume,
-so here---unlike the no-gap controlled grammar of RQ2, where the checks reject nothing---validity-by-construction
-is the difference between reaching the compiler's depth and not. Filtering the checks-off output down to its
-valid programs is no cheaper on this consumer: the only oracle that detects C invalidity is the compiler
-itself, the cost the checks avoid.
+budget grows (${\approx}18{,}780$ from $100$ to \cAbBudget{} programs). In this experiment, checks let generated programs reach deeper compiler code; the unchecked arm remains flat over the measured budgets. This comparison does not measure the cost of alternative validity filters.
 
 \paragraph{Throughput, and what reuse contributes.} We report throughput as an observed comparison
 between implementations, not a claim that the bottom-up direction is fast \emph{per se}: the
@@ -628,23 +606,13 @@ throughput, not the full RQ1 margin, which also reflects the baselines' per-inpu
 
 In a separate representation experiment, extension with structural sharing reduced the resident pool from $178$ to $8$ MB at $10^6$ inputs; the measured scriptsize-C generator uses materialized strings. Interleaving declarations and statements increased $k$-path coverage from $25.4\%$ to $34.8\%$ in the measured setup.
 
-\begin{rqbox}
-\textbf{RQ3.} For the \emph{inherited} scope constraint, environment-tracking---not direction---holds validity;
-for the \emph{synthesized} overflow constraint, bottom-up synthesis is \abRangeBU{} UB-free by construction while
-no-search top-down collapses with depth; and fragment reuse gives a \abReuseRatio{} throughput gain.
-\end{rqbox}
-
 \subsection{RQ4: When the Consumer Is Cheap---A Fast-Consumer Case}
 \label{sec:eval:keystone}
 
-RQ2's coverage reach is \emph{consumer-bound}: a C compiler spends seconds per program, so
-generation throughput does not convert into more coverage and reach is bounded by the grammar's
-expressiveness rather than the generator's speed (\S\ref{sec:discussion}). That observation raises the question that actually
-decides when the approach is worthwhile---\emph{when the consumer is cheap, does
-valid-by-construction generation pay off?}---which we test on \textbf{SQLite} (v\sqlVer{}), a query
-processor that prepares and runs a generated query in about $8$\,\textmu s on our host---three to four
-orders of magnitude cheaper per input than compiling a C program (tens of milliseconds)---yet still
-rejects a query that does not type against its schema.
+On SQLite, the SQL theory increases validity and coverage per query relative to the same
+grammar with checks disabled. Both arms approach the same coverage plateau. SQLite~\sqlVer{}
+prepares and runs a query in about $8$\,\textmu s on our host, compared with tens of milliseconds
+to compile a C program.
 
 \paragraph{Setup.} We wrote one new attribute theory, \textsc{SQLSpec} (\sqlTheoryLoc{} lines of
 grammar, synthesis rules, and completion policy) on the \emph{unchanged} engine, over a fixed
@@ -672,7 +640,7 @@ which random queries resolve varies run to run) and reaches $95\%$ of the attain
 mark at $6{,}000$. Both arms saturate near the grammar's reachable surface (\sqlPlateau{} lines above
 floor), so at large budgets the gain is validity and query-efficiency rather than a higher ceiling.
 
-\paragraph{Scope.} This is one new domain, not a generalization claim: it shows the engine
+This is one new domain, not a generalization claim: it shows the engine
 \emph{extends} to a third, structurally different input language through one attribute theory, and
 that valid-by-construction generation pays off where the consumer is cheap. SQL's column scope is
 \emph{inherited}, so a top-down generator threading the schema could also be valid by construction
@@ -682,35 +650,19 @@ isolates the attribute checks but is not a comparison against a dedicated SQL ge
 
 \begin{table}[t]
 \centering
-\caption{Fast-consumer keystone (SQLite~\sqlVer{}): one new attribute theory on the unchanged
-engine vs the same grammar with the attribute checks off. Coverage is executed lines of
-\texttt{sqlite3.c} above the schema-only floor (\sqlFloor{}); the reachable plateau is
-\sqlPlateau{} lines, so both arms converge at scale.}
+\caption{SQLite validity and coverage with and without attribute checks. Coverage excludes the schema-only floor; both arms approach the same plateau.}
 \label{tab:keystone}
 \small
-\begin{tabular}{lrr}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
 \toprule
- & \tool{} (valid-by-constr.) & baseline (checks off)\\
+ & \tool{} (checks on) & baseline (checks off)\\
 \midrule
 Validity (SQLite accepts)             & \sqlValidAlki{} & \sqlValidBase{}\\
 Coverage above floor, $N{=}100$ (3 seeds) & $5{,}171${\,\footnotesize$\pm64$} & $3{,}151${\,\footnotesize$\pm629$}~(\sqlEffHundred{})\\
 Queries to $95\%$ of plateau          & $\sim$\sqlQAlki{} & $>\!6{,}000$\\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table}
-
-\begin{rqbox}
-\textbf{RQ4.} On SQLite---a consumer three to four orders of magnitude cheaper per input than a C
-compiler ($\sim$$8$\,\textmu s/query)---one new attribute theory on the unchanged engine is \sqlValidAlki{} valid-by-construction,
-against \sqlValidBase{} for the \emph{same} grammar with the checks off (a self-ablation, as in RQ2).
-Valid queries reach the planner while invalid ones die in resolution, so at a fixed budget \tool\
-covers more ($\sqlEffHundred{}$ at $100$ queries) and reaches $95\%$ of the attainable plateau in about
-\sqlQAlki{} queries, more than an order of magnitude fewer (the baseline is still short at $6{,}000$);
-both saturate at scale, so here the gain is validity and query-efficiency, not a higher ceiling---the
-cheap consumer lets the baseline recover by volume. Where inputs are expensive the same validity gap
-instead yields a large coverage gap rather than mere efficiency (rich C on gcc, \cAbCovOn{} vs
-\cAbCovOff{} lines; \S\ref{sec:eval:abl}).
-\end{rqbox}
 
 \subsection{Threats to Validity}
 \label{sec:eval:threats}

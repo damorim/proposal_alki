@@ -4,30 +4,25 @@
 \section{Related Work}
 \label{sec:related}
 
-\paragraph{Grammar-based generation with semantic constraints.} ISLa~\cite{isla} combines a
+ISLa~\cite{isla} combines a
 context-free grammar with SMT constraints; Fandango~\cite{fandango} uses evolutionary search and
 allows Python functions and libraries in constraints, a constraint-language generality our
 per-format summaries and completion policies do not automatically provide. \tool instead caches
 synthesized summaries with fragments and constructs inputs satisfying the encoded constraints without a
 per-input solver or evolutionary search; EvoGFuzz~\cite{evogfuzz} evolves probabilistic grammars.
 
-The solver- and
-search-based grammar generators (ISLa, Fandango, Breccia, Llull) are general over grammars but externalize
-validity to a separate engine, so their mechanisms and costs differ from compositional attribute checking. The measured ISLa and Fandango configurations do not establish performance or validity for all such systems (\S\ref{sec:eval:rq1}). The solver-free generators that do build valid, undefined-behavior-free programs by
-construction (CSmith, YARPGen) pay none of that cost but hard-code a \emph{single} language procedurally,
-so each new language is a new generator. Intermediate points exist: attribute grammars guide top-down
-derivations~\cite{duncan-ag,burgess-ag}, and a constructive range-aware top-down policy stays valid without
-a solver (our own ablation, \S\ref{sec:eval:abl}); but each still authors its constraint logic per
-language or per constraint. What distinguishes \tool is not any single column but that one fixed engine
-constructs inputs satisfying the constraints modeled by each theory, with a reusable
-store, so a new language is one attribute theory rather than a new solver invocation, a new procedural
-generator, or hand-authored per-constraint productions. The shared engine's C instantiation demonstrates a substantial language-specific theory and completion policy, rather than eliminating language-specific engineering (\S\ref{sec:eval:realc}).
+ISLa, Fandango, Breccia, and Llull support multiple grammars through separate constraint or
+search mechanisms. CSmith and YARPGen instead construct valid C programs with dedicated
+procedural logic. Attribute grammars can also guide top-down derivations~\cite{duncan-ag,burgess-ag};
+our ablation includes a search-free, range-aware top-down policy. \tool combines a fixed
+composition engine with a reusable fragment store. Each language still needs a theory and a
+completion policy (\S\ref{sec:eval:realc}).
 
-\paragraph{Attribute grammars for test generation.} Expressing semantics as attributes is
+Expressing semantics as attributes is
 Knuth's~\cite{knuth-attr}, and attribute grammars have long driven compiler test
 generation~\cite{duncan-ag,burgess-ag}, working top-down to guide or prune derivations. \tool differs
-in direction and scale: only \emph{synthesized} attributes, computed bottom-up and stored with each
-fragment, so validity \emph{composes} and fragments reuse in a nonterminal-indexed pool. The ``attribute-guided'' compiler
+by computing synthesized attributes bottom-up and storing them with fragments in a
+nonterminal-indexed pool. This makes the summaries available when fragments are reused. The ``attribute-guided'' compiler
 fuzzers~\cite{atlas-attrguided} instead insert C \texttt{\_\_attribute\_\_}s and compile options into
 seeds, a transformation, not an attribute grammar. Breccia~\cite{breccia} targets the same goal by logical
 satisfaction (a functional DSL compiled to Egglog that enumerates typed terms), placing it in ISLa's
@@ -38,23 +33,19 @@ top-down (the comparison our ablation isolates, \S\ref{sec:eval:abl}), and, like
 reusable fragment store and targets well-typed programs rather than the real-world grammars and production
 compiler we evaluate.
 
-\paragraph{Feedback-directed test generation.} \tool's functional-sequence representation originates
+\tool's functional-sequence representation originates
 with Randoop~\cite{randoop}, which grows a pool of Java method-call sequences indexed by type. \tool
 adapts that pool to grammar derivations: fragments are typed by nonterminal, validity tracked by
 synthesized attributes rather than runtime feedback, a representation not previously used, to our
 knowledge, for input generation.
 
-\paragraph{Compiler fuzzing.} Compiler testing is mature~\cite{compilertesting-survey}; generative
-fuzzers build programs from a bespoke model:
-CSmith~\cite{csmith} emits undefined-behavior-free C for differential testing, YARPGen~\cite{yarpgen}
-adds optimizer-aimed policies, and skeletal program enumeration~\cite{spe} fills syntactic skeletons
-exhaustively. These are \emph{bespoke, C-specific}, hard-coding the language's scope and type rules,
-where \tool's attribute discipline is \emph{general} across our formats. Transformation-based fuzzers
-instead mutate real programs (EMI~\cite{emi}, GrayC~\cite{grayc}, MetaMut~\cite{metamut},
-IssueMut~\cite{issuemut}, Kitten~\cite{kitten}), where keeping edits valid itself needs dedicated
-reduction tooling~\cite{creduce}.
+Compiler fuzzers include CSmith~\cite{csmith}, YARPGen~\cite{yarpgen}, and skeletal program
+enumeration~\cite{spe}; see the survey by Chen et al.~\cite{compilertesting-survey}.
+Transformation-based fuzzers mutate real programs, as in EMI~\cite{emi}, GrayC~\cite{grayc},
+MetaMut~\cite{metamut}, IssueMut~\cite{issuemut}, and Kitten~\cite{kitten}. Their workflows can
+also require dedicated reduction tools~\cite{creduce}.
 
-\paragraph{Grammar-aware coverage-guided fuzzing.} A second line pairs a grammar with coverage
+A second line pairs a grammar with coverage
 feedback: LangFuzz~\cite{langfuzz} recombines past-bug fragments, Superion~\cite{superion} and
 Nautilus~\cite{nautilus} mutate parsed trees under coverage guidance, and Gramatron~\cite{gramatron}
 samples a grammar automaton for large structural jumps, exploring behavior by feedback, where \tool's

@@ -11,6 +11,61 @@ declaration in an enclosing scope (C1), and a variable may not be declared twice
 same scope (C2). Figure~\ref{fig:ssc} shows how \tool tracks these constraints as it
 builds fragments. We then describe how the same discipline generates C programs and
 expressions for compiler testing.
+Figure~\ref{fig:workflow} separates language-specific authoring from generation. The grammar
+is used in both stages. Given the grammar and constraints, an LLM drafts synthesis rules and a
+completion policy; the author retains them after testing against an oracle. During generation, the
+shared engine uses the grammar and rules to compose fragments, discards inadmissible combinations,
+and stores accepted fragments for reuse. The completion policy assembles stored fragments into
+inputs. The first feedback arrow denotes fragment reuse. The separate procedural C generator uses type and range tracking, but not the shared engine,
+its attribute-grammar interface, or its fragment store. Its development loop is distinct: generate C programs, measure GCC coverage, use an LLM to propose
+missing constructs, and revise the generator before the next round
+(\S\ref{sec:approach:provenance}).
+
+\begin{figure}[t]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  node distance=9mm,
+  box/.style={draw=black!60, fill=blue!4, rounded corners=2pt, align=center,
+              minimum height=9mm, inner sep=3pt, font=\small},
+  arr/.style={-{Stealth[length=4pt]}, semithick, draw=black!75},
+  flowlabel/.style={font=\scriptsize, align=center}]
+  % Authoring is performed once per language.
+  \node[box, fill=black!4, text width=25mm] (input) at (0,1.8) {Grammar};
+  \node[box, fill=black!4, text width=28mm] (spec) at (0,3.0) {Constraints\\and test oracle};
+  \node[box, text width=29mm] (llm) at (4.4,1.8) {Draft};
+  \node[box, fill=black!4, text width=33mm] (theory) at (8.9,1.8) {Rules and policy};
+  \draw[arr] (input) -- (llm);
+  \draw[arr] (spec.east) -| (llm.north);
+  \draw[arr] (llm) -- (theory);
+  \node[flowlabel, anchor=west] at (-1.7,3.8) {\textbf{Authoring}};
+  % Generation uses the retained theory; the LLM is not in the runtime loop.
+  \node[box, text width=30mm] (engine) at (3.6,-0.2) {Compose};
+  \node[box, fill=black!4, text width=27mm] (store) at (7.4,-0.2) {Fragments};
+  \node[box, text width=29mm] (complete) at (11.2,-0.2) {Complete};
+  \draw[arr] (input.south) |- (engine.west);
+  \draw[arr] (engine) -- (store);
+  \draw[arr] (store) -- (complete);
+  \draw[arr] ([yshift=-1mm]store.south) |- ([yshift=-5mm]engine.south) -- (engine.south);
+  \draw[arr] (complete.east) -- ++(1.2,0) node[right,align=center,font=\small] {Generated\\inputs};
+  \draw[arr] (theory.south) -- ++(0,-0.3) -| node[flowlabel, near end, left] {rules} (engine.north);
+  \draw[arr] (theory.south) -- ++(0,-0.3) -| (complete.north);
+  \node[flowlabel, anchor=west] at (-1.7,0.65) {\textbf{Generation}};
+  % A separate coverage-guided development loop for the tuned C implementation.
+  \node[flowlabel, anchor=west] at (-1.7,-1.45)
+    {\textbf{Procedural C development} (separate generator)};
+  \node[box, text width=23mm] (generate) at (0,-2.2) {Generate};
+  \node[box, text width=23mm] (measure) at (3.6,-2.2) {Measure};
+  \node[box, text width=23mm] (propose) at (7.2,-2.2) {Propose};
+  \node[box, text width=23mm] (revise) at (10.8,-2.2) {Revise};
+  \draw[arr] (generate) -- (measure);
+  \draw[arr] (measure) -- (propose);
+  \draw[arr] (propose) -- (revise);
+  \draw[arr] (revise.south) |- ([yshift=-5mm]generate.south) -- (generate.south);
+\end{tikzpicture}}
+\caption{Shared-engine authoring and generation, and the separate procedural C development loop. Draft and Propose use LLMs; the latter uses GCC coverage feedback.}
+\label{fig:workflow}
+\end{figure}
 
 \begin{figure}[t]
 \centering
@@ -67,25 +122,18 @@ expressions for compiler testing.
 <op> ::= "+"|"-"|"*"  <id> ::= "a".."z"  <int> ::= "0".."9"
 \end{lstlisting}
 \end{minipage}
-\caption{(a) Bottom-up synthesis for \texttt{\{ int a=0; (a)+(1); \}}. Nodes show
-fragments and their $f$ (free variables) and $d$ (declarations) attributes; arrows
-point from children to parents. Badges \cnum{1}--\cnum{3} mark the composition events: the
-independent use \cnum{1} and declaration \cnum{2}, then their composition \cnum{3}, where the
-declaration discharges the statement's free \texttt{a}, yielding $f=\emptyset$ at the root. (b) Core scriptsize-C productions
-and synthesis rules; $+$ denotes set union. In the sequence rule, $s$ is the first
-block item and $ss$ the remaining statements. Here \texttt{overlap(d)} means that $s.d$ and $ss.d$ intersect; the rule rejects such sequences. The full benchmark also includes
-multi-digit integers and control flow.}
+\caption{(a) Bottom-up synthesis of a declaration and use. Attributes $f$ and $d$ record free variables and declarations. (b) Core scriptsize-C productions and synthesis rules; $+$ denotes union, and \texttt{overlap(d)} tests whether the two declaration sets intersect.}
 \label{fig:ssc}
 \end{figure}
 
-\paragraph{The generation problem.} A syntax-only expansion can produce a statement
+A syntax-only expansion can produce a statement
 such as \texttt{(x)+(1);} without a preceding declaration of \texttt{x}. A generator
 must therefore account for declarations and uses as well as syntax. A top-down generator
 might track the current environment, solve constraints, search, or repair its output.
 \tool instead records each fragment's obligations and discharges them as it composes fragments
 bottom-up.
 
-\paragraph{How \tool proceeds bottom-up.} \tool builds \emph{fragments} from the bottom and
+\tool builds \emph{fragments} from the bottom and
 summarizes each with two set-valued attributes: $\mathit{free}$, the variables whose
 declarations it still needs from its context or an earlier statement, and $\mathit{decls}$,
 the variables it declares in its current scope. Each production computes a fragment's attributes from its children's, by the
@@ -108,13 +156,13 @@ statement's free set:
 Because \cnum{1} and \cnum{2} are built independently, the obligation is simply recorded
 until their composition at \cnum{3} discharges it.
 
-\paragraph{Extension and discharge.} The sequence rule orders declarations and uses: a later statement
+The sequence rule orders declarations and uses: a later statement
 may use what an earlier one declares, but not the reverse, so placing the declaration first closes the
 program while the reverse order (\texttt{\{ (a)+(1);\ int a=0;\ \}}) keeps $a$ free. A block hides its
 locals; C2 is the $\bot$ case of a sequence whose two statements declare the same variable. These rules
 enforce the declaration constraints without a solver or backtracking.
 
-\paragraph{Sharing fragments.} The generator maintains a population of partial fragments and reuses them
+The generator maintains a population of partial fragments and reuses them
 across inputs. Copying each into every program would duplicate structure; a separate DAG experiment instead
 shares common nodes, so two programs can share the node for \texttt{int a=0;}
 (\S\ref{sec:approach:store},~\S\ref{sec:eval:abl}). Section~\ref{sec:approach} describes the representation

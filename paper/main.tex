@@ -75,7 +75,7 @@
 
 \begin{document}
 
-\title{Valid-by-Construction Input Generation with S-Attributed Grammars}
+\title{Generating Valid Inputs by Composing Attributed Fragments}
 
 \author{Anonymous Author(s)}
 \affiliation{%
@@ -84,32 +84,21 @@
 \email{anon@example.org}
 
 \begin{abstract}
-% context
-Structured-input generators must satisfy semantic constraints as well as syntax, from declaring a
-variable before use to type-correctness and freedom from undefined behavior. Grammar-based
-generators that take on such constraints discharge them per input with an SMT solver (ISLa) or
-evolutionary search (Fandango). We present \tool, which instead builds inputs bottom-up from an
-S-attributed grammar. Each fragment carries synthesized attributes recording what it provides
-and what it needs; composition propagates or discharges those needs, deciding each by a constant-time
-attribute check (bitmasks and integer intervals) rather than by solving.
-The resulting inputs satisfy the constraints encoded in the grammar with no SMT solver, no evolutionary or
-backtracking search, and no seed corpus: validity by construction. Unlike the bespoke generators that also
-avoid a solver, the engine is grammar-parametric, a language supplied as one attribute theory and
-demonstrated on inputs as hard as C. For a supported C subset, the theories combine type and value-range summaries with language-specific completion policies.
+Structured-input generators must satisfy semantic constraints as well as syntax. We present \tool,
+a grammar-parametric generator that builds inputs bottom-up using synthesized attributes. Each
+fragment records what it provides and needs; composition propagates or discharges those needs.
+Given correct language-specific rules and a completion policy, generated inputs satisfy the encoded
+constraints without a solver, evolutionary search, backtracking over committed output, or a seed corpus.
 
-We compare \tool with the grammar-based generators ISLa and Fandango across five input formats. It produces
-valid inputs far faster: $100\%$ validity versus $94.6\%$ on scriptsize-C, $98$--$100\%$ on the other four, and
-higher $k$-path diversity on four of the five. Under a same-host, size-matched protocol it sustains orders of
-magnitude more valid scriptsize-C programs per second than Fandango. The shared engine also generates a C subset using a new attribute theory whose rules target modeled sources of
-undefined behavior. Separately, a $30{,}000$-program sample from the tuned C generator is accepted by
-\texttt{gcc} and \texttt{clang}; a runtime sample is sanitizer-clean. For compiler testing, the tuned C generator reaches more GCC coverage than YARPGen and Fandango. The attribute checks help exactly when they \emph{bind}: on a grammar where they reject nothing they add no coverage (a controlled same-grammar tie), but on a rich C grammar where most unchecked output is invalid, enforcing validity lifts instrumented-gcc coverage from \cAbCovOff{} to \cAbCovOn{} non-tool lines at a fixed program budget. The payoff is largest where inputs are expensive to consume; where the consumer is cheap it becomes efficiency---on SQLite, one new attribute theory on the same engine is $100\%$ valid-by-construction (versus $13.8\%$ without the checks) and reaches $95\%$ of attainable coverage in $\sim$$200$ queries, more than an order of magnitude fewer than that baseline.
-
-% Bug-finding abstract sentences DEFERRED (inconclusive results; Fandango reports no bug-finding).
-% Restore alongside \includecomment{bugfinding}.
-Overall, carrying validity as synthesized summaries lets one solver-free, grammar-parametric engine produce
-semantically constrained inputs at scale, across five formats, a C subset, and SQL, with no seed corpus;
-we characterize when this pays off---validity-by-construction converts to coverage wherever the constraints bind, most of all when inputs are expensive to consume, while raw throughput helps only when the consumer is cheap.
-
+Across five formats, \tool produces 98--100\% valid inputs and exceeds Fandango's $k$-path diversity
+on four. On scriptsize-C, a same-host, size-matched comparison finds orders of magnitude higher
+valid-output throughput. The shared engine also supports a C subset and SQL through new attribute
+theories. A separate tuned C generator reaches more GCC coverage than YARPGen and Fandango, although
+a same-grammar comparison does not attribute that lead to the checks. In checks-on/off experiments,
+coverage rises from \cAbCovOff{} to \cAbCovOn{} lines on a rich C grammar; on SQLite, validity rises
+from 13.8\% to 100\%, and the generator reaches 95\% of the coverage plateau in about 200 queries,
+more than an order of magnitude fewer than the unchecked baseline. These experiments illustrate
+how the value of enforcing constraints depends on the grammar and the cost of consuming inputs.
 \end{abstract}
 
 % ACM CCS/keywords are optional for review; omitted here.
