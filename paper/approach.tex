@@ -118,9 +118,8 @@ The same mechanism specializes to whatever obligation a format's validity demand
 is the attribute a fragment carries and the policy that discharges it, not the engine. Its most demanding
 case is C, where the attribute grows from a name set to a type and, for well-defined execution, to a
 value range. The C grammar and theory are developed through a coverage-feedback loop
-(\S\ref{sec:approach:provenance}): the engine, its fragment store, and the by-construction validity
-guarantee are unchanged, and only the grammar and synthesis rules grow as coverage feedback identifies
-constructs the current grammar misses (\S\ref{sec:eval:gen:cov}).
+(\S\ref{sec:approach:provenance}): the engine and its fragment store are unchanged, while the grammar, synthesis rules, and completion
+policy are revised as coverage feedback identifies missing constructs (\S\ref{sec:eval:gen:cov}).
 
 The shared-engine C theory records types and value ranges for selected expression nonterminals. Its grammar separates signed, unsigned, floating-point, and vector expressions, and the synthesis rules reject selected inadmissible combinations. The C completion policy supplies declarations, initialization, helper functions, and a checksum-bearing program template. These language-specific choices are part of the correctness argument; the shared engine does not verify C's full type system or the template.
 
@@ -249,9 +248,9 @@ oracle. Table~\ref{tab:effort} gives the per-format size.
 The C grammar and attribute theory are developed through the same coverage-feedback loop, applied to the
 shared engine: each round generates programs with the unchanged engine, measures gcc coverage, and an
 \emph{independent}, per-round-isolated, read-only LLM analyzer proposes a structured list of missing
-constructs (each with an example and the pass it targets), which are added to the \emph{grammar and
-synthesis rules}---not to any procedural generator---before the next round. Every round stays valid by
-construction, so coverage rises without a validity regression (\S\ref{sec:eval:gen:cov}). This loop is
+constructs (each with an example and the pass it targets). The grammar and language-specific theory,
+including the completion policy, are revised before the next round. Sampled programs pass the GCC
+acceptance check at every measured round (\S\ref{sec:eval:gen:cov}). This loop is
 scripted and released with the artifact. Because development used coverage on the measured compiler, we
 interpret RQ2's absolute numbers as reach on that development target. The relative standing also holds on a
 held-out gcc version, although that does not rule out overfitting to the development target

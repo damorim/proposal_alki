@@ -16,11 +16,11 @@ happens once: given a grammar and its constraints, an LLM drafts synthesis rules
 policy, which the author retains after testing against an oracle. During generation, the shared
 engine uses the grammar and rules to compose fragments, discards inadmissible combinations, and
 stores accepted fragments for reuse; the completion policy assembles stored fragments into inputs.
-The first feedback arrow denotes fragment reuse. A second, outer loop refines the grammar through
+The first feedback arrow denotes fragment reuse. A second, outer loop refines the grammar and theory through
 coverage feedback: generated programs are compiled, their GCC coverage is measured, an LLM proposes
 constructs the current grammar misses (each with an example and the pass it targets), and these are
-folded back into the grammar for the next round. Because generation is valid by construction at
-every round, refinement raises coverage without sacrificing validity
+used to revise the grammar, rules, and completion policy for the next round. Sampled programs pass
+the GCC acceptance check at each measured round
 (\S\ref{sec:approach:provenance}).
 
 \begin{figure}[t]
@@ -57,15 +57,15 @@ every round, refinement raises coverage without sacrificing validity
   \node[flowlabel, anchor=west] at (0.0,-1.35) {\textbf{Coverage-feedback refinement}};
   \node[box, text width=25mm] (measure) at (3.6,-2.3) {Measure coverage};
   \node[box, text width=25mm] (propose) at (7.2,-2.3) {Propose constructs};
-  \node[box, text width=25mm] (refine) at (10.8,-2.3) {Refine grammar};
+  \node[box, text width=25mm] (refine) at (10.8,-2.3) {Refine C};
   \draw[arr] (complete.south) -- ++(0,-0.9) -| (measure.north);
   \draw[arr] (measure) -- (propose);
   \draw[arr] (propose) -- (refine);
   \draw[arr] (refine.south) -- ++(0,-0.5) -| ([xshift=-6mm]input.south);
-  \node[flowlabel] at (5.2,-3.55) {refine grammar for the next round};
+  \node[flowlabel] at (5.2,-3.55) {revise grammar, rules, and policy};
 \end{tikzpicture}}
 \caption{The single construction discipline: author a grammar and attribute theory, then generate by
-composing fragments with the shared engine. For compiler testing, the C grammar is additionally refined
+composing fragments with the shared engine. For compiler testing, the C grammar and theory are additionally refined
 through a GCC-coverage feedback loop (bottom row); the other formats use authoring and generation only.
 Draft and Propose use LLMs; the engine and its fragment store are unchanged across languages and
 refinement rounds.}

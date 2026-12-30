@@ -47,17 +47,16 @@ structs, and GCC vectors. C's attribute theory tracks types and value ranges, wh
 supplies declarations, initialization, and a program template. The rules target type correctness and
 the modeled sources of undefined behavior, corroborated by compiler and sanitizer checks
 (\S\ref{sec:eval:realc}; scope of the construction claim in \S\ref{sec:approach:attr}). A
-coverage-feedback loop refines this C grammar---generating programs, measuring GCC coverage, and
-folding in the constructs it misses---while the engine, its fragment store, and the by-construction
-validity guarantee stay fixed (\S\ref{sec:approach:provenance}).
+coverage-feedback loop refines the C grammar and theory---including its completion policy---while
+the engine and fragment store stay fixed (\S\ref{sec:approach:provenance}).
 
 \paragraph{Evaluation.} We compare \tool with ISLa and Fandango across five formats and with
 Fandango and YARPGen on compiler coverage. On scriptsize-C, \tool produces valid inputs at $100\%$ validity
 versus Fandango's $94.6\%$, and under a same-host, size-matched protocol sustains \cgenTputRatio{} Fandango's
 valid-output rate (\S\ref{sec:eval:rq1} reports a second, whole-harness comparison on the same subject). Validity is $98$--$100\%$ on the other four formats, with higher $k$-path diversity on
-four of the five. Every C program Alki generates is accepted by \texttt{gcc}, the
-coverage target, and \rcValidClang{} also by \texttt{clang} (the rest differ only in compiler dialect);
-its runtime sample is sanitizer-clean (Wilson CI \rcSanCI{}; \S\ref{sec:eval:char}).
+four of the five. In a sample of \rcN{} C programs, all are accepted by \texttt{gcc}, the
+coverage target, and \rcValidClang{} also by \texttt{clang}. No sanitizer counterexample appears
+in the \rcSanN{} runnable programs checked (Wilson CI \rcSanCI{}; \S\ref{sec:eval:char}).
 
 \begin{bugfinding}
 For bug-finding, the other generators set the bar at zero: Fandango, ISLa, and YARPGen produce no
@@ -72,8 +71,8 @@ new defect. We read this bounded negative result (scoped to the tested oracles, 
 families, and budgets) as consistent with saturation on a fixed adversarial-construct set rather
 than as an intrinsic limit of the method (\S\ref{sec:eval:wild}).
 \end{bugfinding}
-For compiler testing, the shared engine's C grammar, refined through a coverage-feedback loop, reaches
-more GCC coverage than YARPGen while every program remains valid by construction: refinement raises
+For compiler testing, the shared engine's C grammar and theory, refined through a coverage-feedback loop, reach
+more GCC coverage than YARPGen: refinement raises
 coverage from \covEngineBase{} to \covEngineRefined{} lines on the unchanged engine
 (\S\ref{sec:eval:gen:cov}). A controlled same-grammar
 comparison with a syntax-only Fandango baseline probes the attribute checks on that fixed grammar (no
@@ -87,7 +86,7 @@ the cost of consuming inputs (\S\ref{sec:discussion:applies}).
   reuses them across inputs, together with an assessment of language-specific authoring costs.
   \item An evaluation of validity, throughput, and diversity across five formats, and ablations
   of generation direction, constraint tracking, and fragment reuse.
-  \item C compiler coverage comparisons, including a coverage-feedback refinement of the C grammar on
+  \item C compiler coverage comparisons, including a coverage-feedback refinement of the C grammar and theory on
   the unchanged engine and a same-grammar check of the attributes' contribution, and a SQL case study
   examining validity and coverage at a fixed query budget.
 \end{itemize}

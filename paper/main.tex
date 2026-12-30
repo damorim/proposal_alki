@@ -96,8 +96,8 @@ constraints without a solver, evolutionary search, backtracking over committed o
 Across five formats, \tool produces 98--100\% valid inputs and exceeds Fandango's $k$-path diversity
 on four. On scriptsize-C, a same-host, size-matched comparison finds orders of magnitude higher
 valid-output throughput. The shared engine also supports C and SQL through new attribute
-theories. Refining the C grammar through a coverage-feedback loop---still composing fragments with the
-unchanged engine and staying valid by construction---raises GCC coverage from \covEngineBase{} to
+theories. Refining the C grammar, attribute theory, and completion policy through coverage feedback on the
+unchanged engine raises GCC coverage from \covEngineBase{} to
 \covEngineRefined{} lines, exceeding YARPGen. On SQLite, validity rises from 13.8\% to 100\%, and the generator
 reaches 95\% of the coverage plateau in about 200 queries, more than an order of magnitude fewer than
 the unchecked baseline. These experiments illustrate how the value of enforcing constraints depends on

@@ -165,10 +165,9 @@ coverage separately. Sanitizer build failures and timeouts are excluded from tha
 
 Every program is accepted by \texttt{gcc}~11.4, the coverage target (\rcValidGcc{}); \rcValidClang{} are
 also accepted by \texttt{clang}~15 (two-compiler rate \rcValid{}, Wilson CI \rcValidCI{}). Inspecting clang's
-diagnostics on a $500$-program sample (63 rejected), the rejections we saw are compiler-dialect differences
-rather than violations of the modeled constraints: clang's stricter typing of atomic-operation arguments, and
-GNU-only constructs (nested functions, GCC builtins, GCC-vector initializers), all accepted by gcc; we did not
-hand-audit all clang rejections in the full $\rcN{}$-program run. gcc acceptance, moreover, is not a proof of
+diagnostics on a $500$-program sample (63 rejected), we observed errors involving atomic-operation
+argument types, nested functions, GCC builtins, and vector initializers. We did not audit every rejection
+in the full $\rcN{}$-program run, so these diagnostics do not establish the cause of every failure. gcc acceptance, moreover, is not a proof of
 defined C semantics; correctness rests on the rules, template, and modeled assumptions (\S\ref{sec:approach:realc}).
 No sanitizer counterexample appears in \rcSanN{} Clang UBSan${+}$ASan runtime checks (\rcSan{} sanitizer-clean,
 CI \rcSanCI{}).
@@ -268,10 +267,9 @@ Fandango's rate decline, and here the mean sizes are closer. The sweep reports s
 \label{sec:eval:gen}
 \label{sec:eval:gen:cov}
 
-Refining the C grammar through a coverage-feedback loop raises the shared engine's GCC coverage from
-\covEngineBase{} to \covEngineRefined{} non-tool lines---past the dedicated fuzzer YARPGen---while every
-program stays valid by construction. The engine, its fragment store, and the validity guarantee are
-unchanged; only the grammar and synthesis rules grow.
+Refining the C grammar and language-specific theory through coverage feedback raises the shared
+engine's GCC coverage from \covEngineBase{} to \covEngineRefined{} non-tool lines, above YARPGen.
+The engine and fragment store are unchanged; the refinement also changes the completion policy.
 
 We measure how much of a production compiler is exercised by C programs from the shared engine driven by the
 refined C theory, against the dedicated C compiler fuzzer YARPGen~\cite{yarpgen}, a generative
@@ -295,7 +293,7 @@ separately in \S\ref{sec:eval:char}.
 
 \begin{table}[t]
 \centering\small
-\caption{Non-tool GCC coverage over \covN{} C programs per arm (instrumented gcc~11.4, \texttt{-O3}, full source-path keys; \covSeeds-seed means, population s.d.). Both engine rows use the same saturation ($\mathrm{maxlen}{=}360$, $\mathrm{per\text{-}alt}{=}3000$), so the before/after delta isolates grammar refinement; all engine programs are gcc-accepted (modeled constraints by construction, \S\ref{sec:approach:attr}).}
+\caption{Non-tool GCC coverage over \covN{} C programs per arm (instrumented gcc~11.4, \texttt{-O3}, full source-path keys; \covSeeds-seed means, population s.d.). Both engine rows use the same saturation ($\mathrm{maxlen}{=}360$, $\mathrm{per\text{-}alt}{=}3000$); the refinement changes the grammar and language-specific theory, including the completion policy; all engine programs are gcc-accepted (modeled constraints by construction, \S\ref{sec:approach:attr}).}
 \label{tab:c-coverage}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrl@{}}
 \toprule
@@ -308,15 +306,15 @@ YARPGen                              & \covYarp{}        & $0.90\times$ \\
 \end{tabular*}
 \end{table}
 
-\paragraph{Results.} At matched saturation, coverage-refining the C grammar raises the shared engine from
+\paragraph{Results.} At matched saturation, refining the C grammar and theory raises the shared engine from
 \covEngineBase{} to \covEngineRefined{} non-tool lines (Table~\ref{tab:c-coverage}; \covSeeds{} seeds, s.d.\
-\covEngineBaseSd{} and \covEngineRefinedSd{}), a \covRefineGain{} grammar-refinement gain that moves it past
+\covEngineBaseSd{} and \covEngineRefinedSd{}), a \covRefineGain{} gain from the combined refinement that moves it past
 YARPGen (\covYarp{}, mean over three disjoint $\covN{}$-program slices of YARPGen's corpus---not independent
-campaigns---s.d.\ \covYarpSd{}; \covEngineVsYarp{}). The gain comes from the refinement loop growing the
-grammar---richer expressions and control flow, interprocedural helpers, library and string calls, and vector
-operations that reach passes the base grammar missed. Saturation is a separate pure-engine lever (raising it
-alone takes the base grammar from \covEngineBaseDefault{} to \covEngineBase{} lines), and the attribute checks
-govern validity, not coverage; every program is gcc-valid, so the increase is not bought with invalid programs.
+campaigns---s.d.\ \covYarpSd{}; \covEngineVsYarp{}). The refinement adds grammar productions and changes the synthesis rules and completion template,
+including helpers and declarations. The comparison does not isolate their individual contributions.
+Raising saturation on the base grammar also changes coverage, from \covEngineBaseDefault{} to
+\covEngineBase{} lines. All sampled programs in the compared engine runs are accepted by GCC;
+acceptance alone does not establish defined execution.
 
 The controlled same-grammar comparison probes the checks on a fixed grammar; it compares two different
 generators (Alki and Fandango) that may sample different distributions, so it is suggestive, not a
@@ -324,21 +322,22 @@ within-generator ablation. On that \emph{fixed} grammar and template the shared 
 locations) and the syntax-only Fandango baseline ($139{,}710$) reach essentially the same coverage ($0.99\times$),
 and instrumenting saturation recorded no rejection among $47{,}434$--$47{,}657$ synthesis-rule calls per seed in
 these runs (other pool exclusions such as length limits and duplicate fragments aside). So on this grammar and
-these runs the attribute checks did not bind, consistent with the coverage gain coming from grammar refinement
-rather than the checks; the checks govern validity, not coverage. The checks still bind, and matter for
+these runs the attribute checks did not bind. This earlier comparison does not isolate the contribution
+of the checks to the refined generator's coverage. The checks still bind, and matter for
 validity: extending the grammar with $\pm(2^{31}{-}1)$ signed literals makes the C theory reject 32--34
 candidate compositions per seed whose inferred intervals may leave the signed range, and auditing this path
 surfaced a bug (a conditional expression summarized both branches as $[-30000,30000]$ even when one was wider),
 which we fixed to take the union of branch intervals.
 
-The absolute counts are specific to gcc~11.4, against which the grammar was refined using coverage feedback,
+The absolute counts are specific to gcc~11.4, against which the grammar and theory were refined using coverage feedback,
 but the relative standing holds on a held-out \texttt{gcc}~\coHeldoutVer{} the grammar was never refined
 against: there the refined engine reaches \covHeldoutEngine{} non-tool lines (four seeds) to YARPGen's
 \covHeldoutYarp{} (three disjoint samples; \covHeldoutRatio{})---a separate instrumented build, not comparable
 to Table~\ref{tab:c-coverage}'s gcc~11.4 figures---so the engine's lead is not an artifact of the development
-target. Each arm attempts \covN{} programs per run; all of the engine's compile by construction, against
-$285$--$299$ of YARPGen's (a program that fails to compile contributes no coverage), so the engine is compared
-at an equal \emph{attempted} budget, not a larger one. A lead on one held-out version does not rule out
+target. Each arm attempts \covN{} programs per run; all engine programs in these runs compile, against
+$285$--$299$ of YARPGen's, so the comparison uses an equal \emph{attempted} budget rather than an
+equal number of accepted programs. The driver aggregates coverage across all attempts; failed compilations
+may contribute coverage before rejection, and their separate contribution was not measured. A lead on one held-out version does not rule out
 family-specific overfitting. Coverage reach is
 not itself a bug-finding result. Aggregate coverage results are retained with the artifact; the driver computes
 the per-location sets in memory and reports counts, so those sets are regenerated deterministically from the
