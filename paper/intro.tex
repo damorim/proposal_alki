@@ -76,7 +76,7 @@ similar coverage; the C saturation runs reject no candidate through an attribute
 not establish how much of the tuned generator's lead comes from the attribute discipline.
 Whether enforcing validity converts into coverage, and whether raw \emph{speed} does, are separate
 questions. Validity converts wherever the constraints \emph{bind}: on a rich C grammar it lifts
-instrumented-gcc coverage from $18{,}774$ to $122{,}527$ non-tool lines at a fixed program budget, and on
+instrumented-gcc coverage from \cAbCovOff{} to \cAbCovOn{} non-tool lines at a fixed program budget, and on
 SQLite one new attribute theory on the same engine is $100\%$ valid-by-construction against $13.8\%$ for the
 grammar without the checks (\S\ref{sec:eval:keystone}). The gain is largest where inputs are expensive to
 consume; where the consumer is cheap an invalid-heavy baseline recovers by volume, so the win is efficiency

@@ -91,7 +91,18 @@ def covered(gpool):
 def gen_arm(vbc, N, seed0=1):
     d = os.path.join(OUT, "on" if vbc else "off")
     os.makedirs(d, exist_ok=True)
-    rng = random.Random(seed0); paths = []
+    rng = random.Random(seed0 * 7919 + 1); paths = []
+    for i in range(N):
+        txt = R.gen_program_plus8(rng, vbc=vbc, with_construct=False)
+        if isinstance(txt, tuple): txt = txt[0]
+        p = os.path.join(d, "p%06d.c" % i); open(p, "w").write(txt); paths.append(p)
+    return paths
+
+
+def gen_arm_seeded(vbc, N, seed0):
+    d = os.path.join(OUT, ("on" if vbc else "off") + "_s%d" % seed0)
+    os.makedirs(d, exist_ok=True)
+    rng = random.Random(seed0 * 7919 + 1); paths = []
     for i in range(N):
         txt = R.gen_program_plus8(rng, vbc=vbc, with_construct=False)
         if isinstance(txt, tuple): txt = txt[0]
@@ -100,6 +111,24 @@ def gen_arm(vbc, N, seed0=1):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "var":
+        # 3-seed variance at a single budget N (final coverage only), both arms.
+        N = int(sys.argv[2]) if len(sys.argv) > 2 else 2000
+        nw = int(sys.argv[3]) if len(sys.argv) > 3 else 32
+        seeds = [1, 2, 3]
+        print("# variance mode: rich-C checks on/off coverage at N=%d, seeds=%s (gcno=%d)"
+              % (N, seeds, len(GCNO)))
+        import statistics as st
+        with Pool(nw) as gp:
+            for vbc in (True, False):
+                vals = []
+                for s in seeds:
+                    paths = gen_arm_seeded(vbc, N, s)
+                    reset(); list(gp.map(compile_one, paths))
+                    ce, te = covered(gp); vals.append(ce)
+                print("vbc=%-5s coverage@N=%d per seed=%s  mean=%.0f sd=%.0f"
+                      % (str(vbc), N, vals, st.mean(vals), st.pstdev(vals)), flush=True)
+        sys.exit(0)
     N = int(sys.argv[1]) if len(sys.argv) > 1 else 2000
     nw = int(sys.argv[2]) if len(sys.argv) > 2 else 32
     checkpoints = [c for c in (100, 500, 2000, N) if c <= N]

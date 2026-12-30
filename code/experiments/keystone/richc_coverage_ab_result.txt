@@ -2,3 +2,6 @@
 # gcno=556  N=2000  workers=32
 vbc=True  validity(sample)=99.6%  coverage_excl_tools@budget: N=100:113159, N=500:119270, N=2000:122527  (denom 259471)
 vbc=False validity(sample)=0.0%  coverage_excl_tools@budget: N=100:18718, N=500:18760, N=2000:18774  (denom 259471)
+# 3-seed variance (N=2000):
+vbc=True  per seed=[121602,121834,121754] mean=121730 sd=96
+vbc=False per seed=[18779,18781,18773] mean=18778 sd=3

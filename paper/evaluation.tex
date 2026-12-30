@@ -602,11 +602,15 @@ $\genValidVbcOn{}$ valid ($\genCampaignN{}$ sampled); \emph{without} it (not enf
 or type-correctness), $\genValidVbcOff{}$ do, enforced by construction with no solver or repair. That
 validity gap converts directly into compiler coverage. Compiling a fixed budget of \cAbBudget{} programs
 through the instrumented gcc (RQ2's protocol, \S\ref{sec:eval:gen:cov}), the valid-by-construction programs
-cover \cAbCovOn{} non-tool gcc lines against \cAbCovOff{} for the checks-off programs (\cAbRatio{}); the
-latter die in the parser, so their coverage stays flat as the budget grows ($18{,}718$ at $100$ programs,
-$18{,}774$ at \cAbBudget{}). On an expensive consumer, invalid inputs cannot be amortized away by volume,
+cover \cAbCovOn{} \emph{non-tool} gcc lines against \cAbCovOff{} for the checks-off programs (\cAbRatio{};
+three seeds, s.d.\ $96$ and $3$); non-tool lines are whole-compiler lines with the build tooling excluded
+(denominator $259{,}471$), a broader count than RQ2's optimizer-relevant middle+back, so the two numbers are
+not comparable. The checks-off programs die in the parser, so their coverage stays essentially flat as the
+budget grows (${\approx}18{,}780$ from $100$ to \cAbBudget{} programs). On an expensive consumer, invalid inputs cannot be amortized away by volume,
 so here---unlike the no-gap controlled grammar of RQ2, where the checks reject nothing---validity-by-construction
-is the difference between reaching the compiler's depth and not.
+is the difference between reaching the compiler's depth and not. Filtering the checks-off output down to its
+valid programs is no cheaper on this consumer: the only oracle that detects C invalidity is the compiler
+itself, the cost the checks avoid.
 
 \paragraph{Throughput, and what reuse contributes.} We report throughput as an observed comparison
 between implementations, not a claim that the bottom-up direction is fast \emph{per se}: the

@@ -84,6 +84,31 @@ grows; \S\ref{sec:eval:abl}). Validity-by-construction therefore pays off wherev
 matters \emph{most} where inputs are expensive to consume. Raw \emph{throughput} is the separate axis: it
 converts only when the consumer is cheap enough that generation, not the consumer, is the bottleneck---which
 is why \tool's generation speed helps on SQLite but not against a C compiler, where reach is instead capped
-by the grammar's expressiveness.
+by the grammar's expressiveness. Table~\ref{tab:rule} lays out the resulting $2\times2$, each cell a
+within-grammar self-ablation.
+
+\begin{table}[t]
+\centering\small
+\caption{When valid-by-construction generation pays off, as a $2\times2$ over whether the attribute checks
+\emph{bind} (a validity gap exists) and the per-input cost of the \emph{consumer}. Every cell is a
+within-grammar self-ablation (checks on vs off, same grammar and template); ``converts'' means enforcing
+validity raises coverage at a fixed \emph{input budget}.}
+\label{tab:rule}
+\begin{tabular}{@{}p{1.75cm}p{2.5cm}p{2.95cm}@{}}
+\toprule
+ & \textbf{Checks don't bind} & \textbf{Checks bind} \\
+\midrule
+\textbf{Cheap consumer} (SQLite, ${\sim}8$\,\textmu s/query) &
+  no gap $\Rightarrow$ no effect (as below) &
+  converts, but the baseline recovers by volume: gain is \emph{efficiency} ($95\%$ of the plateau in
+  ${\sim}\sqlQAlki{}$ vs ${>}6{,}000$ queries; RQ4) \\
+\addlinespace
+\textbf{Expensive consumer} (gcc, tens of ms/prog) &
+  no rejection in saturation $\Rightarrow$ $0.99\times$ tie; checks add no coverage (RQ2) &
+  converts \emph{most}: invalid inputs can't be amortized, so \cAbCovOn{} vs \cAbCovOff{} non-tool lines
+  (\cAbRatio{}), checks-off flat with budget (RQ3) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 The LLM-assisted authoring protocol was not logged or evaluated; we cannot infer its success rate or developer effort from lines of code.
