@@ -37,17 +37,17 @@ expressiveness and GIF/SVG case studies; our evaluation does not reproduce those
   \item[RQ4 (When it pays off).] In a domain with a \emph{cheap} consumer, does
     valid-by-construction generation convert into coverage, and does the engine generalize there?
 \end{description}
-We characterize \tool's shared engine with its C-subset theory, and separately characterize a \emph{tuned C
-generator}: a separate, performance-optimized C generator that applies the same bottom-up valid-by-construction
-discipline in dedicated code, reusing none of the engine and not derived from it automatically
-(\S\ref{sec:eval:realc},~\S\ref{sec:approach:effort}). We then answer the three research questions.
-
-The shared engine composes attributed fragments for the five
-RQ1 formats and for C, using language-specific synthesis rules and completion policies
-(\S\ref{sec:approach:attr}). Its C characterization and controlled same-grammar coverage comparison
-are reported in \S\ref{sec:eval:realc} and RQ2. The separate tuned C generator uses dedicated code;
-its $30{,}000$-program characterization is reported in \S\ref{sec:eval:realc}, and its coverage is
-compared with YARPGen and Fandango in RQ2. RQ3 uses controlled microbenchmarks.
+\paragraph{Two C generators, named once.} C below is generated two ways, both applying the same
+bottom-up valid-by-construction discipline; we fix the names here and label every C result by which one
+produced it. The \emph{shared engine} is the format-parametric engine that also drives the five formats,
+run on the \textsc{RealC} attribute theory (\S\ref{sec:approach:attr}); it produces the C validity and
+sanitizer characterization (\S\ref{sec:eval:realc}) and the controlled same-grammar coverage comparison
+(the \emph{generic engine} row of Table~\ref{tab:c-coverage}). The \emph{tuned C generator} is a separate,
+performance-optimized implementation in dedicated code that reuses none of the engine and is not derived
+from it automatically (\S\ref{sec:approach:effort}); it produces the $30{,}000$-program feature
+characterization (\S\ref{sec:eval:realc}) and the YARPGen coverage comparison (the \emph{tuned} row of
+Table~\ref{tab:c-coverage}). RQ3's ablations use controlled microbenchmarks. We then answer the four
+research questions.
 
 \begin{bugfinding}
 \paragraph{Bug-finding (deferred).} With a separate C-subset generator built on the same bottom-up
@@ -599,7 +599,10 @@ a sink; tar's checksum and CSV's arity are two more synthesized cases, \S\ref{se
 \paragraph{Validity on complex C, and its effect on coverage.} The same \emph{mechanism} carries to the
 richer C-subset generator of RQ2: generating complex C \emph{with} the attribute discipline yields
 $\genValidVbcOn{}$ valid ($\genCampaignN{}$ sampled); \emph{without} it (not enforcing declare-before-use
-or type-correctness), $\genValidVbcOff{}$ do, enforced by construction with no solver or repair. That
+or type-correctness), $\genValidVbcOff{}$ do, enforced by construction with no solver or repair. These are
+the core scope and typing constraints, not the value-range corner ablated above; whether they \emph{bind}
+is a property of the grammar's expressiveness, and a rich C grammar makes most unchecked output invalid
+(hence the near-zero rate), whereas RQ2's tighter controlled grammar is already valid by structure. That
 validity gap converts directly into compiler coverage. Compiling a fixed budget of \cAbBudget{} programs
 through the instrumented gcc (RQ2's protocol, \S\ref{sec:eval:gen:cov}), the valid-by-construction programs
 cover \cAbCovOn{} \emph{non-tool} gcc lines against \cAbCovOff{} for the checks-off programs (\cAbRatio{};
