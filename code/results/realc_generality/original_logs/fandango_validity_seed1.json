@@ -1,0 +1,15 @@
+{
+  "seed": 1,
+  "programs": 300,
+  "gcc_accepted": 300,
+  "clang_accepted": 300,
+  "both_accepted": 300,
+  "sanitizer_prefix": 100,
+  "sanitizer": {
+    "clean": 100,
+    "runtime_failure": 0,
+    "build_failure": 0,
+    "timeout": 0
+  },
+  "examples": []
+}

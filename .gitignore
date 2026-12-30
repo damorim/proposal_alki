@@ -29,3 +29,5 @@ code/experiments/keystone/*.gcov
 code/experiments/keystone/**/*.gcda
 code/experiments/keystone/**/*.gcno
 code/experiments/keystone/sqlite-amalgamation.zip
+# keystone: terminal scratch dumps (results captured in *_result.json / KEYSTONE_LOG.md)
+code/experiments/keystone/sql_full_*.txt

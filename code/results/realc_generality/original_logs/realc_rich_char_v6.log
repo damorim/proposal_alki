@@ -1,0 +1,11 @@
+N=30000  gcc=gcc-11 clang=clang
+two-compiler syntactic validity: 100.00%  (gcc 100.00, clang 100.00)  Wilson95 [99.99, 100.00]
+sanitizer-clean (UBSan+ASan) on 1500 runnable: 100.00%  Wilson95 [99.74, 100.00]
+mean size: 1410 chars
+feature incidence:
+  array      100.0%
+  struct     34.6%
+  unsigned   100.0%
+  vector     100.0%
+  signed_mul 38.0%
+  char       100.0%

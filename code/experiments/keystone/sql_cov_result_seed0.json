@@ -1,0 +1,21 @@
+{
+  "n": 300,
+  "seed": 0,
+  "saturation_s": 0.012529134750366211,
+  "gen_qps": {
+    "alki": 34029.0234470076,
+    "baseline": 32450.257891479265
+  },
+  "acceptance": {
+    "alki": 1.0,
+    "baseline": 0.16333333333333333
+  },
+  "coverage_fixed_count": {
+    "alki": 14872,
+    "baseline": 14042
+  },
+  "consumer_s": {
+    "alki": 0.009804964065551758,
+    "baseline": 0.0065250396728515625
+  }
+}

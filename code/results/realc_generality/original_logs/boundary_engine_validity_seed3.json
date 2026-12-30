@@ -1,0 +1,16 @@
+{
+  "arm": "engine",
+  "seed": 3,
+  "programs": 300,
+  "gcc_accepted": 300,
+  "clang_accepted": 300,
+  "both_accepted": 300,
+  "sanitizer_prefix": 300,
+  "sanitizer": {
+    "clean": 300,
+    "runtime_failure": 0,
+    "build_failure": 0,
+    "timeout": 0
+  },
+  "examples": []
+}

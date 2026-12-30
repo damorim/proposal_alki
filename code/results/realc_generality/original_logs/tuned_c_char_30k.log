@@ -1,0 +1,34 @@
+=== RQ1 CHARACTERIZATION (plan spec: nested populations) ===
+generator_md5 5c6bcfbcf0889606a27f70e008b89786
+N 30000
+gen_throughput_progs_per_s 3941
+size_lines_mean 105.6
+size_lines_median 159
+size_lines_p10_p90 9 199
+size_chars_mean 7348
+stmts_mean 200.9
+--- nested populations (denominator = N) ---
+checked 30000 (100.00%)
+compiled 30000 (100.00%)  [gcc-12 AND clang -fsyntax-only]
+executed 20192 (67.31%)  [links + runs to checksum]
+--- UB corroboration (UBSan+ASan, gcc & clang; Wilson 95%% CI) ---
+ub_checked 1353
+ub_free 1353  rate 100.00%  CI [99.72, 100.00]
+--- feature incidence (%% of generated programs) ---
+feat_loop 87.0
+feat_nested_loop 73.3
+feat_array 54.5
+feat_multi_func 100.0
+feat_recursion 32.6
+feat_pointer 48.1
+feat_struct 39.2
+feat_union 32.6
+feat_bitfield 32.7
+feat_vector 38.5
+feat_floating 54.2
+feat_complex 33.2
+feat_wideint 32.8
+feat_varargs 27.4
+feat_goto 32.3
+feat_switch 54.5
+feat_string 32.6

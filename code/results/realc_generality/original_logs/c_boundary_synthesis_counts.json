@@ -1,0 +1,116 @@
+[
+  {
+    "seed": 1,
+    "attempts": {
+      "stmts": 1306,
+      "stmt": 26982,
+      "cmp": 3697,
+      "si": 4243,
+      "ui": 5300,
+      "li": 1564,
+      "wi": 2500,
+      "fp": 24,
+      "vec": 1514,
+      "start": 500
+    },
+    "rejected": {
+      "si": 34
+    },
+    "stored": {
+      "start": 500,
+      "stmts": 1000,
+      "stmt": 4874,
+      "cmp": 3144,
+      "si": 4019,
+      "ui": 5007,
+      "li": 1502,
+      "wi": 2001,
+      "fp": 12,
+      "vec": 1502,
+      "svar": 4,
+      "slit": 7,
+      "uvar": 2,
+      "ulit": 3,
+      "lvar": 2,
+      "wvar": 1,
+      "dvar": 2,
+      "vvar": 2
+    }
+  },
+  {
+    "seed": 2,
+    "attempts": {
+      "stmts": 1245,
+      "stmt": 26944,
+      "cmp": 3676,
+      "si": 4276,
+      "ui": 5264,
+      "li": 1570,
+      "wi": 2481,
+      "fp": 24,
+      "vec": 1514,
+      "start": 500
+    },
+    "rejected": {
+      "si": 34
+    },
+    "stored": {
+      "start": 500,
+      "stmts": 1000,
+      "stmt": 4914,
+      "cmp": 3144,
+      "si": 4019,
+      "ui": 5007,
+      "li": 1502,
+      "wi": 2001,
+      "fp": 12,
+      "vec": 1502,
+      "svar": 4,
+      "slit": 7,
+      "uvar": 2,
+      "ulit": 3,
+      "lvar": 2,
+      "wvar": 1,
+      "dvar": 2,
+      "vvar": 2
+    }
+  },
+  {
+    "seed": 3,
+    "attempts": {
+      "stmts": 1234,
+      "stmt": 26973,
+      "cmp": 3683,
+      "si": 4244,
+      "ui": 5281,
+      "li": 1565,
+      "wi": 2484,
+      "fp": 24,
+      "vec": 1514,
+      "start": 500
+    },
+    "rejected": {
+      "si": 32
+    },
+    "stored": {
+      "start": 500,
+      "stmts": 1000,
+      "stmt": 4917,
+      "cmp": 3144,
+      "si": 4019,
+      "ui": 5007,
+      "li": 1502,
+      "wi": 2001,
+      "fp": 12,
+      "vec": 1502,
+      "svar": 4,
+      "slit": 7,
+      "uvar": 2,
+      "ulit": 3,
+      "lvar": 2,
+      "wvar": 1,
+      "dvar": 2,
+      "vvar": 2
+    }
+  }
+]
