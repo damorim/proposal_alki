@@ -66,4 +66,17 @@ against an oracle (\S\ref{sec:approach:provenance}); Fandango's Python-and-libra
 expresses some constraints ours cannot summarize conveniently, trading its per-input search for our
 one-time authoring.
 
+A second axis governs whether that validity \emph{converts} into downstream value. Valid-by-construction
+generation yields more valid inputs per second, but whether that produces more coverage or bugs depends on
+the \emph{consumer}. When the consumer is expensive---a C compiler at seconds per program---it, not the
+generator, is the bottleneck: throughput does not convert, and reach is bounded by the grammar's
+expressiveness rather than the generator's speed, consistent with the same-grammar coverage tie of
+RQ2~(\S\ref{sec:eval:gen:cov}). When the consumer is cheap---SQLite at microseconds per
+query---throughput converts directly, and validity-by-construction is the difference between a query that
+reaches the planner and one that dies in name resolution (RQ4: \sqlValidAlki{} vs \sqlValidBase{} valid,
+$95\%$ of attainable \texttt{sqlite3.c} coverage in \sqlQAlki{} queries). The practical rule: reach for
+this discipline when validity is non-local \emph{and} the consumer is cheap relative to generation; when
+the consumer dominates, validity still buys correctness but not more reach, and effort is better spent on
+grammar expressiveness.
+
 The LLM-assisted authoring protocol was not logged or evaluated; we cannot infer its success rate or developer effort from lines of code.

@@ -34,6 +34,8 @@ expressiveness and GIF/SVG case studies; our evaluation does not reproduce those
   \item[RQ2 (Coverage reach).] How much of a real compiler do \tool's valid inputs exercise,
     relative to a syntax-only grammar baseline and generative baselines?
   \item[RQ3 (Ablation).] Which mechanisms drive \tool's results, and is each justified?
+  \item[RQ4 (When it pays off).] In a domain with a \emph{cheap} consumer, does
+    valid-by-construction generation convert into coverage, and does the engine generalize there?
 \end{description}
 We characterize \tool's shared engine with its C-subset theory, and separately characterize a \emph{tuned C
 generator}: a separate, performance-optimized C generator that applies the same bottom-up valid-by-construction
@@ -620,6 +622,76 @@ In a separate representation experiment, extension with structural sharing reduc
 \textbf{RQ3.} For the \emph{inherited} scope constraint, environment-tracking---not direction---holds validity;
 for the \emph{synthesized} overflow constraint, bottom-up synthesis is \abRangeBU{} UB-free by construction while
 no-search top-down collapses with depth; and fragment reuse gives a \abReuseRatio{} throughput gain.
+\end{rqbox}
+
+\subsection{RQ4: When the Consumer Is Cheap---A Fast-Consumer Case}
+\label{sec:eval:keystone}
+
+RQ2's coverage reach is \emph{consumer-bound}: a C compiler spends seconds per program, so
+generation throughput does not convert into more coverage and reach is bounded by the grammar's
+expressiveness rather than the generator's speed (\S\ref{sec:discussion}). That observation raises the question that actually
+decides when the approach is worthwhile---\emph{when the consumer is cheap, does
+valid-by-construction generation pay off?}---which we test on \textbf{SQLite} (v\sqlVer{}), a query
+processor roughly $10^6\times$ faster per input than a C compiler that still rejects a query not
+typing against its schema.
+
+\paragraph{Setup.} We wrote one new attribute theory, \textsc{SQLSpec} (\sqlTheoryLoc{} lines of
+grammar, synthesis rules, and completion policy) on the \emph{unchanged} engine, over a fixed
+\sqlTables-table schema. The obligation is the SQL analogue of scriptsize-C's free variables: a
+column reference is \emph{free} until a \texttt{FROM} scope providing it discharges it, correctly
+across nested subquery scopes; a \texttt{UNION}/\texttt{INTERSECT}/\texttt{EXCEPT} is rejected
+unless its arms have equal arity---a \emph{synthesized} property of the composed query. A query is
+valid by construction when every column reference resolves. The baseline uses the \emph{same}
+grammar and fragments with the attribute check off (its \texttt{FROM} is chosen independently of the
+columns referenced), isolating the checks exactly as RQ2 does. The consumer is a
+\texttt{gcov}-instrumented \texttt{sqlite3}; the oracle is whether SQLite accepts a query, and
+coverage is executed lines of \texttt{sqlite3.c}.
+
+\paragraph{Results.} Valid-by-construction generation is \sqlValidAlki{} accepted against the
+baseline's \sqlValidBase{} on the identical grammar (Table~\ref{tab:keystone}), and validity is what
+reaches depth: a valid query exercises the planner, optimizer, and bytecode generator
+(\sqlDepthValid{} lines of \texttt{sqlite3.c}), while a query with an unresolved column dies in name
+resolution (\sqlDepthInvalid{}). Because the consumer is cheap---the corpus runs in
+milliseconds---\tool's \sqlGenQps{}~queries/s generation converts into coverage: above the
+schema-only floor (\sqlFloor{} lines), it reaches \sqlEffHundred{} the baseline's covered lines at
+$100$ queries and $95\%$ of the reachable plateau in \sqlQAlki{} queries, over \sqlQBaseFactor{}
+fewer than the baseline. Coverage saturates for both at the grammar's reachable surface
+(\sqlPlateau{} lines above floor); the advantage is validity and query-efficiency, not a higher
+ceiling.
+
+\paragraph{Scope.} SQL's column scope is \emph{inherited}, so a top-down generator threading the
+schema could also be valid by construction here. This case therefore shows that the engine
+generalizes to a new domain through one attribute theory and that valid-by-construction generation
+pays off where the consumer is cheap---not that the bottom-up \emph{direction} is necessary, the
+same distinction \S\ref{sec:eval:abl} draws for value ranges.
+
+\begin{table}[t]
+\centering
+\caption{Fast-consumer keystone (SQLite~\sqlVer{}): one new attribute theory on the unchanged
+engine vs the same grammar with the attribute checks off. Coverage is executed lines of
+\texttt{sqlite3.c} above the schema-only floor (\sqlFloor{}); the reachable plateau is
+\sqlPlateau{} lines, so both arms converge at scale.}
+\label{tab:keystone}
+\small
+\begin{tabular}{lrr}
+\toprule
+ & \tool{} (valid-by-constr.) & baseline (checks off)\\
+\midrule
+Validity (SQLite accepts)             & \sqlValidAlki{} & \sqlValidBase{}\\
+Coverage above floor, $N{=}100$       & $5{,}178$ & $3{,}151$~(\sqlEffHundred{})\\
+Queries to $95\%$ of plateau          & \sqlQAlki{} & $>\!3{,}200$~(\textgreater\sqlQBaseFactor{})\\
+Per-query depth (valid / unresolved)  & \multicolumn{2}{c}{\sqlDepthValid{} / \sqlDepthInvalid{} lines}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{rqbox}
+\textbf{RQ4.} On SQLite---a consumer \textasciitilde$10^6\times$ cheaper per input than a C
+compiler---one new theory on the unchanged engine is \sqlValidAlki{} valid-by-construction against
+\sqlValidBase{} for the same grammar without the checks, and reaches $95\%$ of attainable
+\texttt{sqlite3.c} coverage in \sqlQAlki{} queries (over \sqlQBaseFactor{} fewer than the baseline).
+Generation throughput converts into coverage because the consumer is cheap---the regime the
+C/compiler case lacks.
 \end{rqbox}
 
 \subsection{Threats to Validity}

@@ -290,3 +290,22 @@
 \newcommand{\wcControls}{three}      % positive-control real miscompiles the oracle catches
 \newcommand{\wcUbScan}{29{,}984}     % UBSan generator-soundness check programs (0 UB)
 \newcommand{\wcYarpProgs}{13{,}576}  % YARPGen co-baseline programs under the same oracle
+
+% --- Keystone: fast-consumer coverage case (SQL / SQLite 3.50.4, gcov-instrumented).
+% Engine UNCHANGED; one new attribute theory (SQLSpec) + a SQL grammar. Real runs in
+% code/experiments/keystone (sql_full_result.json). Consumer is ~us/query (vs gcc ~s/program),
+% so generation throughput converts; valid-by-construction buys validity + query-efficiency
+% (coverage saturates for both at scale -- stated plainly).
+\newcommand{\sqlVer}{3.50.4}
+\newcommand{\sqlTables}{three}
+\newcommand{\sqlTheoryLoc}{243}                 % non-comment lines: schema+grammar+theory+policy
+\newcommand{\sqlGenQps}{33{,}000}               % queries/s, one thread
+\newcommand{\sqlValidAlki}{100\%}               % valid-by-construction (N=2000, 5 seeds)
+\newcommand{\sqlValidBase}{13.8\%}              % syntax-only baseline (attr check off)
+\newcommand{\sqlDepthValid}{11{,}918}           % sqlite3.c lines a valid deep query covers
+\newcommand{\sqlDepthInvalid}{9{,}648}          % an invalid (unresolved-column) query covers
+\newcommand{\sqlFloor}{9{,}385}                 % schema+rows only (coverage floor)
+\newcommand{\sqlPlateau}{5{,}676}               % reachable lines above floor (both saturate here)
+\newcommand{\sqlEffHundred}{\ensuremath{1.6\times}}         % coverage ratio (above floor) at N=100
+\newcommand{\sqlQAlki}{200}                      % queries for Alki to reach 95% of plateau
+\newcommand{\sqlQBaseFactor}{\ensuremath{16\times}}         % baseline still short at 3,200 (>16x more)

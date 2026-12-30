@@ -75,6 +75,13 @@ For compiler testing, the tuned C generator reaches more GCC coverage than YARPG
 (\S\ref{sec:eval:gen:cov}). In the controlled same-grammar comparison, the shared engine and a syntax-only Fandango baseline reach
 similar coverage; the C saturation runs reject no candidate through an attribute rule. The comparison does
 not establish how much of the tuned generator's lead comes from the attribute discipline.
+Whether validity converts into coverage turns on the consumer. Against a C compiler, where each program
+costs seconds, generation speed is not the bottleneck and reach is bounded by the grammar's expressiveness
+(RQ2's same-grammar tie). Against
+SQLite---a consumer about $10^6\times$ cheaper per input---one new attribute theory on the same engine is
+$100\%$ valid-by-construction against $13.8\%$ for the grammar without the checks and reaches $95\%$ of
+attainable coverage in $200$ queries (\S\ref{sec:eval:keystone}). We distill when the discipline pays off
+into a rule keyed on constraint locality and consumer cost (\S\ref{sec:discussion:applies}).
 
 \paragraph{Contributions.}
 \begin{itemize}
@@ -93,4 +100,8 @@ not establish how much of the tuned generator's lead comes from the attribute di
   \item A compiler-coverage evaluation of Alki's C generation---in two implementations of the same
     discipline---against YARPGen and Fandango, including a controlled same-grammar comparison that isolates
     the attribute checks' contribution to coverage (\S\ref{sec:eval:gen:cov}).
+  \item A fast-consumer case study (SQL on SQLite) showing the engine generalizes to a new domain through
+    one attribute theory and that valid-by-construction generation converts into coverage when the consumer
+    is cheap, and a resulting characterization of when the discipline pays off, keyed on constraint locality
+    and consumer cost (\S\ref{sec:eval:keystone},~\S\ref{sec:discussion:applies}).
 \end{itemize}
