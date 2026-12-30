@@ -52,8 +52,7 @@ implementation, not the shared engine alone (\S\ref{sec:approach:effort}).
 \paragraph{Evaluation.} We compare \tool with ISLa and Fandango across five formats and with
 Fandango and YARPGen on compiler coverage. On scriptsize-C, \tool produces valid inputs at $100\%$ validity
 versus Fandango's $94.6\%$, and under a same-host, size-matched protocol sustains \cgenTputRatio{} Fandango's
-valid-output rate (a shorter whole-harness comparison gives $\approx$$1{,}150\times$ but mixes timing bases;
-\S\ref{sec:eval:rq1}). Validity is $98$--$100\%$ on the other four formats, with higher $k$-path diversity on
+valid-output rate (\S\ref{sec:eval:rq1} reports a second, whole-harness comparison on the same subject). Validity is $98$--$100\%$ on the other four formats, with higher $k$-path diversity on
 four of the five. A $30{,}000$-program sample from the tuned C generator is accepted
 by both \texttt{gcc} and \texttt{clang}; the runtime sample is sanitizer-clean (Wilson CI
 $[99.7,100]$; \S\ref{sec:eval:char}).
@@ -100,8 +99,8 @@ into a rule keyed on constraint locality and consumer cost (\S\ref{sec:discussio
   \item A compiler-coverage evaluation of Alki's C generation---in two implementations of the same
     discipline---against YARPGen and Fandango, including a controlled same-grammar comparison that isolates
     the attribute checks' contribution to coverage (\S\ref{sec:eval:gen:cov}).
-  \item A fast-consumer case study (SQL on SQLite) showing the engine generalizes to a new domain through
-    one attribute theory and that valid-by-construction generation converts into coverage when the consumer
-    is cheap, and a resulting characterization of when the discipline pays off, keyed on constraint locality
-    and consumer cost (\S\ref{sec:eval:keystone},~\S\ref{sec:discussion:applies}).
+  \item A fast-consumer case study (SQL on SQLite) showing the engine extends to a third domain through
+    one attribute theory and that, where the consumer is cheap, valid-by-construction generation buys more
+    coverage per query budget, and a resulting characterization of when the discipline pays off, keyed on
+    constraint locality and consumer cost (\S\ref{sec:eval:keystone},~\S\ref{sec:discussion:applies}).
 \end{itemize}
