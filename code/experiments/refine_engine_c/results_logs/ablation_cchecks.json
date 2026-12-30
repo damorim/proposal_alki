@@ -1,0 +1,22 @@
+[
+  {
+    "disable_check": false,
+    "N": 400,
+    "overflow_rejections": 0,
+    "gcc_pct": 100.0,
+    "clang_pct": 88.5,
+    "san_ok": 354,
+    "san_total": 354,
+    "san_pct": 100.0
+  },
+  {
+    "disable_check": true,
+    "N": 400,
+    "overflow_rejections": 0,
+    "gcc_pct": 100.0,
+    "clang_pct": 88.5,
+    "san_ok": 354,
+    "san_total": 354,
+    "san_pct": 100.0
+  }
+]

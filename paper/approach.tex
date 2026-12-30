@@ -127,8 +127,11 @@ A further step
 carries, per signed-integer expression, a value-range summary: an interval $[\mathit{lo},\mathit{hi}]
 \subseteq R_{\texttt{int}}$ that over-approximates the fragment's runtime value ($R_{\texttt{int}}$ the
 representable range). For selected operations the rules are as follows. \emph{Signed overflow} (the sole source of
-undefined behavior in signed \texttt{+}, \texttt{-}, \texttt{*}) is guarded by a synthesized interval
-rule that computes the result interval and returns $\bot$ unless it stays representable:
+undefined behavior in signed \texttt{+}, \texttt{-}, \texttt{*}) is prevented \emph{structurally} in each
+fragment's construction: every signed subexpression is range-reduced, \texttt{(($e_1$ op $e_2$) \% 30001)}, so
+operands stay in $[-30000,30000]$ and even a product stays within the signed 32-bit range ($30000^2 < 2^{31}$).
+The theory \emph{also} carries, per signed expression, an interval summary with a synthesized rule that rejects
+a composition whose result interval would leave $R_{\texttt{int}}$:
 \begin{align*}
   e_1\!+\!e_2 &:\ [\mathit{lo}_1\!+\!\mathit{lo}_2,\ \mathit{hi}_1\!+\!\mathit{hi}_2],
       \quad \bot \text{ unless } \subseteq R_{\texttt{int}}\\
@@ -137,10 +140,14 @@ rule that computes the result interval and returns $\bot$ unless it stays repres
   e_1\!*\!e_2 &:\ [\min,\max]\text{ of the four endpoint products},
       \quad \bot \text{ unless } \subseteq R_{\texttt{int}}
 \end{align*}
-For the signed-expression rules, literals carry singleton intervals and variables are assigned declared ranges,
-which is intended to bound each expression provided the environment and assignments maintain the declared ranges. The synthesis rule discards a modeled signed operation if the calculated interval exceeds $R_{\texttt{int}}$; this local check does not by itself prove that every operation in the completed program is safe. (A reduction to a small working range, \texttt{(($e_1$ op $e_2$) \% 30001)}, bounds each operand
-to $[-30000,30000]$, so that even a product of two stays within the signed 32-bit range
-($30000^2 < 2^{31}$) and composed intervals remain admissible; a variant dropping it is rejected by the same rule.) The remaining modeled
+with literals as singleton intervals and variables assigned their declared ranges. In the shipped C grammar
+this interval rule never binds---the structural reduction keeps every composition admissible---so it is
+redundant there: an instrumented ablation records \emph{zero} rejections and byte-identical, UB-free output with
+the rule disabled (\S\ref{sec:eval:abl}). The rule binds, and supplies the guarantee, only on grammars that
+admit out-of-range values: adding $\pm(2^{31}{-}1)$ literals makes it reject $32$--$34$ compositions per seed
+(\S\ref{sec:eval:gen:cov}), and it is the mechanism the signed-range ablation exercises (\S\ref{sec:eval:abl}).
+Neither the structural reduction nor the interval rule by itself proves that every operation in a completed
+program is safe. The remaining modeled
 sources (\emph{division by zero}, \emph{out-of-range shift}, and \emph{out-of-bounds index}) are instead
 made safe \emph{in the fragment's own construction}, on unsigned operands whose arithmetic is defined: a
 divisor is forced nonzero (\texttt{$e$ / (($d$)\,|\,1u)}), a shift amount is masked to the width

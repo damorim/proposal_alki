@@ -158,7 +158,7 @@ plus completion policy), whose attribute is a C type together with a value range
 bounded indexing, a by-value struct, a union, an enum, GCC \texttt{vector\_size} vectors, control flow
 (\texttt{if}, \texttt{for}, \texttt{while}, \texttt{do}, \texttt{switch}, the ternary and short-circuit
 operators), several helper functions (exercising interprocedural optimization) and pointer reads, and
-\texttt{\_\_builtin} intrinsics. Safety depends on both grammar and theory: the synthesis rule rejects a selected signed operation if its computed range leaves the type, while productions use bounded indices and nonzero divisors. Some floating-point expressions use bounded conversion and others copy bytes into an unsigned value; the completion policy initializes template objects (\S\ref{sec:approach:realc}). The engine source is unchanged from the five-format
+\texttt{\_\_builtin} intrinsics. Safety here rests mainly on the grammar: productions range-reduce signed operands and use bounded indices and nonzero divisors, so the synthesized interval rule---which would reject a signed operation whose computed range leaves the type---does not bind in this grammar (\S\ref{sec:eval:abl}). Some floating-point expressions use bounded conversion and others copy bytes into an unsigned value; the completion policy initializes template objects (\S\ref{sec:approach:realc}). The engine source is unchanged from the five-format
 runs. We generate \rcN{} programs, record \texttt{gcc}~11.4 and \texttt{clang}~15 acceptance separately,
 run a Clang UBSan${+}$ASan check on \rcSanN{} runnable programs from a prefix, and measure compiler
 coverage separately. Sanitizer build failures and timeouts are excluded from that runtime denominator.
@@ -591,9 +591,15 @@ checks corroborate this without proving it: all $\rcN{}$ generated programs are 
 \texttt{gcc} ($\rcValidGcc{}$), and a $\rcSanN{}$-program sanitizer sample is clean ($\rcSan{}$,
 \S\ref{sec:eval:char})---the sample does not establish that every program is UB-free. This matters for
 coverage because only valid programs reach the optimizer at all; a generator that emitted mostly invalid C
-would never exercise the passes RQ2 measures. We do not report a separate checks-off coverage number on the C
-grammar: there, scope and type-correctness are enforced structurally by the grammar and completion template
-rather than by a single toggleable check, so the value-range ablation above is the relevant isolation.
+would never exercise the passes RQ2 measures. An instrumented within-engine ablation makes the split precise
+for C: over $400$ programs at the coverage configuration the synthesized interval check fires \emph{zero}
+times, and disabling it leaves GCC acceptance ($100\%$) and the UBSan${+}$ASan-clean rate ($354/354$)
+byte-identical. So in the shipped C grammar UB-freedom and type-correctness are enforced \emph{structurally}
+(typed nonterminals, range-reduced operands, nonzero divisors, masked shifts, bounded indices), not by a
+binding attribute check; the synthesized interval attribute binds only on grammars without that structural
+reduction---the signed-range ablation above, and the $\pm(2^{31}{-}1)$ probe of \S\ref{sec:eval:gen:cov}. The
+attribute \emph{mechanism's} measured value is thus on the non-local constraints that do bind (declare-before-use
+and arity), while C's local UB-freedom is largely structural.
 
 \paragraph{Throughput, and what reuse contributes.} We report throughput as an observed comparison
 between implementations, not a claim that the bottom-up direction is fast \emph{per se}: the

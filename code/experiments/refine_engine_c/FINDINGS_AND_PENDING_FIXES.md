@@ -143,6 +143,37 @@ Accepts the new measurements as genuine; flags provenance/claim-strength/attribu
 Paper compiles clean (now 20 pages incl. refs; was 19 -- added caveats; trimmable). v0 result in
 results_logs/v0_fullpath.jsonl; script run_v0_fullpath.py. \covEngineBase and gain updated.
 
+## HANDOFF_NOVELTY_RIGOR.md -- Priority 2+3 work (2026-12-30, autonomous)
+
+Decision rule: new evidence over prose; narrow claims if an experiment doesn't support an advantage.
+Priority 1 (competitive fault study) judged NOT feasible to do rigorously/autonomously now (bug-finding
+arm already deferred/inconclusive); left the honest "no competitive fault result" stance, did not
+manufacture a benchmark.
+
+**Priority 3 audit + Priority 2 ablation (NEW EVIDENCE, ablation_cchecks.py / results_logs/ablation_cchecks.json):**
+Audited the refined C grammar: every modeled UB source is handled STRUCTURALLY in the grammar literals ---
+signed overflow via `((e op e) % 30001)` on ±30000-bounded operands (product < 2^31), div `/((d)|1u)`,
+shift `<<(e&31u)`, index `arr[(unsigned)e % 8]`, long `% 1000000007L`. Instrumented within-engine ablation
+(monkeypatch the C theory's synth to count + optionally disable the signed-overflow reject branch), N=400 at
+the coverage config (360/3000), gcc-11 + clang-15 + Clang UBSan/ASan:
+  - **overflow_rejections = 0** (the synthesized interval check NEVER fires in the shipped grammar);
+  - check-ON vs check-OFF: **byte-identical** -- gcc 100%, clang 88.5%, sanitizer 354/354 both arms.
+  => **C UB-freedom is structural, not the attribute interval check.** The check is redundant in the shipped
+  grammar; it binds only on grammars that admit out-of-range values (the ±(2^31-1) probe; the signed-range
+  ablation). This CONFIRMS + extends the existing "no rejection among 47,434-47,657 synth calls" evidence
+  (adds the check-REMOVED arm). Matches the same-grammar Fandango result (checks don't add coverage) and
+  explains why: the grammar structurally enforces safety.
+
+**Paper narrowed (rigor; per decision rule):**
+- §approach:realc: signed overflow reframed as prevented STRUCTURALLY (reduction); the interval rule is a
+  modeled guard that does NOT bind in the shipped grammar (0 rejections, ablation), binding only on grammars
+  with out-of-range values. "Guarded by a synthesized interval rule" overclaim removed.
+- §eval:abl: added the ablation (0 fires, byte-identical check-off); the attribute MECHANISM's measured value
+  is on NON-LOCAL binding constraints (declare-before-use, arity); C's local UB-freedom is largely structural.
+- §eval:char setup: "synthesis rule rejects..." softened to "does not bind in this grammar."
+- This sharpens the novelty case (precisely locates the mechanism's contribution) and the attribution rigor
+  (addresses the rescore's #2). Paper compiles clean, 20 pages.
+
 ### Honesty fix surfaced by the re-measurement
 v9 two-compiler validity is **97.9%** (gcc 100%, clang 97.9%), NOT 100% -- the ~2% clang rejects are GNU-C
 extensions (GCC vectors, __int128, nested fns). The old "100% both compilers" claim was corrected in
