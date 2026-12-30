@@ -180,3 +180,46 @@ repetition; top relevance/rigor concern was the C-coverage framing.
   code/results/rq3_srcaware/stage_cov_n2000.json.
 
 Compiles clean; 19 pages.
+
+---
+
+## 2026-12-29 (overnight): keystone experiment + reframe to the decision rule
+
+**Context.** Reading the ablation, the user noted the paper could not show *why
+bottom-up is superior* (RQ3 concedes direction is unnecessary for inherited
+constraints and that a search-free top-down rival exists for the synthesized one),
+and that for C the bottleneck is compilation, not generation. Decision (user): BOTH
+reframe to a "when does it pay off" question AND add a fast-consumer keystone, using
+an existing-style grammar + Alki's attribute protocol.
+
+**Keystone (task #3) — SQLite.** New attribute theory `SQLSpec` + a SQL grammar on
+the UNCHANGED engine (`code/experiments/keystone/`), consumer = gcov-instrumented
+sqlite3 3.50.4. SQL column refs map onto scriptsize-C's free/decls (a FROM scope
+discharges them); UNION/INTERSECT/EXCEPT arity matching is a synthesized check.
+Baseline = same grammar/fragments, attribute check off (isolates the checks, as RQ2).
+REAL results: validity 100% (Alki) vs 13.8% (baseline); per-query depth 11,918 vs
+9,648 lines of sqlite3.c (invalid queries die in name resolution); at a fixed budget
+Alki covers 1.6x the baseline at N=100 and reaches 95% of the attainable plateau in
+200 queries (>16x fewer); coverage SATURATES for both (~5,676 lines) -> gain is
+validity + query-efficiency, not a higher ceiling. Theory 243 non-comment lines.
+
+**Measured consumer cost** (replaced an asserted, wrong 10^6x): sqlite ~7.9 us/query
+vs a C program ~20 ms at -O3 (clang) => ~2,500x; paper claims "three to four orders
+of magnitude cheaper per input" with the ~8 us/query basis.
+
+**Paper changes.** New RQ4 subsection + Table 5; decision rule added to Discussion
+5.2 (consumer-cost axis: validity pays off when non-local AND consumer cheap);
+abstract/intro/conclusion updated. Fixed overclaims a blind re-score flagged
+("converts to coverage" -> fixed-budget + efficiency; "generalizes" -> "extends to a
+third domain"; labeled the self-ablation baseline; dropped the jarring 1,150x from
+the intro; qualified the ISLa "faster" box claim).
+
+**Score trajectory (memoryless blind, five axes avg):**
+  7.3 (pre-keystone) -> 6.96 (keystone added, overclaimed) -> 7.3 (overclaims fixed).
+Relevance 6.5->7.5 and Transparency ->8.5 after the honest reframe; thesis judged
+"coherent and stable, does not over-promise early and walk back"; RQ4 "claimed
+precisely, no overclaim." Remaining ceiling is structural (incremental novelty;
+artifact not yet prepared; bug-finding deferred) -- not writing-fixable.
+
+Compiles clean; 21 pages (body 19). Commits: d9a2239 (experiment), 872ca1c
+(reframe+RQ4), 592f89b (overclaim fixes), 0e9b624 (measured consumer cost).
