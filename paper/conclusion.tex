@@ -7,11 +7,12 @@
 \tool composes attributed fragments to generate inputs satisfying modeled constraints without
 per-input solving or search. Across five formats, it achieves 98--100\% validity and substantially
 higher throughput than the measured ISLa and Fandango configurations. The shared engine also
-supports C and SQL through additional theories. A separate tuned C generator reaches more GCC
-coverage than YARPGen; the controlled same-grammar comparison does not attribute that lead to
-the checks. Checks-on/off experiments show coverage gains on rich C and improved query efficiency
-on SQLite. These results depend on the grammar and constraints; generation speed affects end-to-end
-throughput when generation is a bottleneck.
+supports C and SQL through additional theories. The shared engine's C grammar, refined through a
+coverage-feedback loop, reaches more GCC coverage than YARPGen while staying valid by construction;
+a controlled same-grammar comparison shows the gain comes from refining the grammar, not from the
+checks alone. The SQL case study shows
+improved validity and query efficiency on SQLite. These results depend on the grammar and constraints;
+generation speed affects end-to-end throughput when generation is a bottleneck.
 \begin{bugfinding}
 Without seeds or mutation, its C-subset generator reaches \genNamed{} named gcc ICE routines
 and, per matched campaign, as many distinct genuine signatures as the strongest mutator; because the

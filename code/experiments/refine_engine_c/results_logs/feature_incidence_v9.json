@@ -1,0 +1,26 @@
+{
+  "N": 2000,
+  "seed": 0,
+  "mean_lines": 84.0,
+  "mean_chars": 6565,
+  "incidence_pct": {
+    "loop (for/while/do)": 100.0,
+    "nested loop": 100.0,
+    "switch": 24.6,
+    "array": 100.0,
+    "pointer": 100.0,
+    "struct": 100.0,
+    "union": 100.0,
+    "enum": 100.0,
+    "floating point": 100.0,
+    "GCC vector": 100.0,
+    "__int128": 100.0,
+    "goto/label": 100.0,
+    "function ptr": 100.0,
+    "ternary": 100.0,
+    "bitfield": 100.0,
+    "library call (str/mem/math)": 13.3,
+    "multiple functions (>=2 defs)": 100.0,
+    "_Complex": 100.0
+  }
+}

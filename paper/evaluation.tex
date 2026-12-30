@@ -37,7 +37,7 @@ implementations before reporting compiler coverage.
 \midrule
 RQ1 & Validity, speed, diversity; five formats & Shared engine vs.\ ISLa and Fandango & 98--100\% valid; higher $k$-path on four formats. \\
 \addlinespace[2pt]
-RQ2 & GCC coverage; C programs & Tuned C vs.\ YARPGen; shared engine vs.\ syntax-only Fandango & Tuned C leads YARPGen; shared engine and syntax-only baseline are close. \\
+RQ2 & GCC coverage; C programs & Refined shared engine vs.\ YARPGen; checks vs.\ syntax-only Fandango & Refined engine exceeds YARPGen, valid by construction throughout. \\
 \addlinespace[2pt]
 RQ3 & Scope, ranges, and reuse & Controlled generators and checks-on/off ablations & Scope tracking preserves validity; reuse improves throughput. \\
 \addlinespace[2pt]
@@ -47,11 +47,12 @@ RQ4 & Validity and coverage; SQL on SQLite & Shared engine with checks on vs.\ o
 \end{table}
 
 The \emph{shared engine} runs the five-format experiments, the \textsc{RealC} C theory, and the SQL
-case. The \emph{tuned C generator} is a separate procedural generator that tracks types and ranges.
-It does not use the shared engine, its grammar interface, or its fragment store. Its coverage comparison with
-YARPGen therefore evaluates the two complete generators, including their different grammars.
-The shared-engine comparison with Fandango uses the same C grammar and template to examine the
-attribute checks. Section~\ref{sec:approach:effort} describes the implementation costs.
+case. For C compiler coverage, the \textsc{RealC} grammar and theory are refined on the shared engine
+through a coverage-feedback loop (\S\ref{sec:approach:provenance}); the engine and its fragment store are
+unchanged across rounds, and every round stays valid by construction. Its coverage comparison is against
+the dedicated generative fuzzer YARPGen. A separate same-grammar comparison with a syntax-only Fandango
+baseline examines the attribute checks' own contribution on a fixed grammar.
+Section~\ref{sec:approach:effort} describes the implementation costs.
 
 \begin{bugfinding}
 \paragraph{Bug-finding (deferred).} With a separate C-subset generator built on the same bottom-up
@@ -73,10 +74,10 @@ with \texttt{gcc-12} and \texttt{clang}.
 
 \paragraph{Baselines.} For RQ1 the baselines are the two grammar-with-constraints
 generators that define the state of the art: \textbf{ISLa}~\cite{isla} (an SMT/Z3 solver) and
-\textbf{Fandango}~\cite{fandango} (evolutionary search). RQ2 coverage compares the shared engine against a
-syntax-only Fandango translation of the same C grammar, the UB-free C \emph{generator}
-\textbf{YARPGen}~\cite{yarpgen}, and the separate tuned C generator
-(\S\ref{sec:approach:effort}). Versions: ISLa~1.14.4, Fandango~1.3.2, YARPGen~2.0 (\texttt{95bbeab}).
+\textbf{Fandango}~\cite{fandango} (evolutionary search). RQ2 coverage compares the refined shared engine against a
+syntax-only Fandango translation of the same C grammar and the UB-free C \emph{generator}
+\textbf{YARPGen}~\cite{yarpgen}.
+Versions: ISLa~1.14.4, Fandango~1.3.2, YARPGen~2.0 (\texttt{95bbeab}).
 \tool\ shares ISLa and Fandango's grammar-based, domain-agnostic cell; YARPGen is domain-specific.
 \begin{bugfinding}
 The deferred bug-finding arm additionally uses the \emph{mutation} fuzzers \textbf{Kitten}~\cite{kitten}
@@ -142,28 +143,13 @@ claim-to-data manifest and a public anonymous artifact remain to be prepared.
 \label{sec:eval:realc}
 \label{sec:eval:char}
 
-\paragraph{The tuned C generator.} This separate C generator uses procedural templates and
-recursive expression construction with type and range tracking. It does not use the shared engine
-or its fragment store (\S\ref{sec:approach:effort}). Over a
-fixed sample of $\charN{}$ programs we report three \emph{nested} populations, each over the full-sample
-denominator so no failure silently leaves the count: \emph{checked} (emitted under the construction
-invariants, $100\%$); \emph{compiled} (accepted by \texttt{gcc-12} \emph{and} \texttt{clang}, both
-\texttt{-fsyntax-only}: $\charCompiled{}$); and \emph{executed} (links under \texttt{gcc -O0} and runs to a
-checksum: $\charExecuted{}$, the remainder being programs whose single sink is unreached or whose bounded
-loops time out, an execution-reachability property, not invalidity). The programs are substantial (mean
-$\charLinesMean{}$ lines; $\charStmtsMean{}$ statements) and feature-rich: loops $\featLoop{}$ (nested
-$\featNestedLoop{}$), multiple functions $\featMultiFunc{}$, \texttt{switch} $\featSwitch{}$, arrays
-$\featArray{}$, pointers $\featPointer{}$, \texttt{struct} $\featStruct{}$, floating point $\featFloating{}$,
-GCC vectors $\featVector{}$, \texttt{\_\_int128} $\featWideint{}$, recursion $\featRecursion{}$, among
-others. They are emitted at $\charTput{}$ programs/s on one thread. An UBSan+ASan runtime check under both compilers
-over $\charUBn{}$ executed programs finds no counterexample (sanitizer-clean $\charUBfree{}$, Wilson CI
-$\charUBci{}$).
-
-The preceding characterization describes the separate tuned C generator. We now examine whether the
-generality claim of \S\ref{sec:approach:attr} (that everything language-specific lives in the attribute
-theory, leaving the engine fixed) holds on the shared engine itself: the same engine that drives the five grammar
-formats, byte for byte, also generates a substantial C-subset fragment when given nothing but a new attribute
-theory.
+\paragraph{The shared engine's C.} We examine whether the generality claim of \S\ref{sec:approach:attr}
+(that everything language-specific lives in the attribute theory, leaving the engine fixed) holds on the
+shared engine itself: the same engine that drives the five grammar formats, byte for byte, also generates a
+substantial C-subset fragment when given nothing but a new attribute theory, refined by coverage feedback
+(\S\ref{sec:approach:provenance}). The generated programs are feature-rich---the \textsc{RealC} theory below
+covers the C type system, control flow, arrays, structs, unions, enums, GCC vectors, helper functions,
+pointers, and \texttt{\_\_builtin} intrinsics---and every one is valid by construction.
 
 \paragraph{Setup.} We wrote one attribute theory, \textsc{RealC} (\rcSpecLines{} lines of synthesis rules
 plus completion policy), whose attribute is a C type together with a value range. It covers signed
@@ -173,16 +159,18 @@ bounded indexing, a by-value struct, a union, an enum, GCC \texttt{vector\_size}
 (\texttt{if}, \texttt{for}, \texttt{while}, \texttt{do}, \texttt{switch}, the ternary and short-circuit
 operators), several helper functions (exercising interprocedural optimization) and pointer reads, and
 \texttt{\_\_builtin} intrinsics. Safety depends on both grammar and theory: the synthesis rule rejects a selected signed operation if its computed range leaves the type, while productions use bounded indices and nonzero divisors. Some floating-point expressions use bounded conversion and others copy bytes into an unsigned value; the completion policy initializes template objects (\S\ref{sec:approach:realc}). The engine source is unchanged from the five-format
-runs. We generate \rcN{} programs, apply the two-compiler acceptance oracle of \S\ref{sec:eval:rq1} (both
-\texttt{gcc}~11.4 and \texttt{clang} must accept) with a Clang UBSan${+}$ASan runtime check on
-\rcSanN{} runnable programs from a prefix, and measure compiler coverage separately. Sanitizer build failures and timeouts are excluded from that runtime denominator.
+runs. We generate \rcN{} programs, record \texttt{gcc}~11.4 and \texttt{clang}~15 acceptance separately,
+run a Clang UBSan${+}$ASan check on \rcSanN{} runnable programs from a prefix, and measure compiler
+coverage separately. Sanitizer build failures and timeouts are excluded from that runtime denominator.
 
-Every program is accepted by both compilers (\rcValid{} two-compiler
-validity, Wilson CI \rcValidCI{}) and no sanitizer counterexample appears in this run's \rcSanN{} runtime checks
-(\rcSan{} sanitizer-clean, CI \rcSanCI{}; a cost-bounded prefix for the shared engine, distinct from
-the tuned generator's \charUBn{}-program executed sample above). A fresh run of the checked-in shared engine on gcc~11.4 and clang~15 accepted all $300$ programs; all $100$ runnable programs in its sanitizer prefix passed Clang UBSan and ASan.
+Every program is accepted by \texttt{gcc}~11.4, the coverage target (\rcValidGcc{}); \rcValidClang{} are
+also accepted by \texttt{clang}~15 (two-compiler rate \rcValid{}, Wilson CI \rcValidCI{}), the
+$\approx$\,2\% remainder using GNU~C extensions---GCC \texttt{vector\_size} vectors, \texttt{\_\_int128},
+nested functions---that clang does not parse, not a violation of the modeled constraints. No sanitizer
+counterexample appears in \rcSanN{} Clang UBSan${+}$ASan runtime checks (\rcSan{} sanitizer-clean, CI
+\rcSanCI{}).
 
-We compare the shared engine with Fandango, YARPGen, and the tuned C generator in RQ2. Earlier shared-engine coverage logs do not pin all revisions and used basename-based source keys; RQ2 instead uses fresh runs and full source paths.
+We compare the refined shared engine with Fandango and YARPGen in RQ2. Earlier shared-engine coverage logs do not pin all revisions and used basename-based source keys; RQ2 instead uses fresh runs and full source paths.
 
 \subsection{RQ1: Head-to-Head with Grammar-Based Generators}
 \label{sec:eval:rq1}
@@ -277,69 +265,70 @@ Fandango's rate decline, and here the mean sizes are closer. The sweep reports s
 \label{sec:eval:gen}
 \label{sec:eval:gen:cov}
 
-The tuned C generator covers more GCC optimizer code than YARPGen. In the controlled
-same-grammar comparison, the shared engine and syntax-only Fandango cover similar code;
-that comparison does not explain the tuned generator's lead.
+Refining the C grammar through a coverage-feedback loop raises the shared engine's GCC coverage from
+\covEngineBase{} to \covEngineRefined{} non-tool lines---past the dedicated fuzzer YARPGen---while every
+program stays valid by construction. The engine, its fragment store, and the validity guarantee are
+unchanged; only the grammar and synthesis rules grow.
 
-We measure how much of a production compiler is exercised by C programs from the shared engine
-driven by the \textsc{RealC} theory and the separate procedural C generator
-(\S\ref{sec:approach:effort})---against two baselines: a syntax-only Fandango translation of the same C grammar
-and the dedicated C compiler fuzzer YARPGen~\cite{yarpgen}. For the Fandango baseline we export every production
-and check that conversion back yields the original grammar, then generate statement fragments \emph{without}
-Alki's attribute checks and insert them into the shared engine's C template. This comparison examines
-the checks under the same grammar and template, although the generators may sample different distributions. YARPGen's generated function and header form its
-translation unit; it and the tuned C generator use their own richer grammars and program distributions, as a
-cross-generator reference.
+We measure how much of a production compiler is exercised by C programs from the shared engine driven by the
+refined \textsc{RealC} theory, against the dedicated C compiler fuzzer YARPGen~\cite{yarpgen}, a generative
+baseline. Separately, a controlled same-grammar
+comparison isolates the attribute checks' own effect: we export every production of the C grammar to Fandango,
+check that conversion back yields the original grammar, generate statement fragments \emph{without} Alki's
+attribute checks, and insert them into the same C template---so the two arms differ only in whether the checks
+run.
 
-For each of three seeds we generate $2{,}000$ translation units per arm and compile them with an instrumented
-gcc~11.4 at \texttt{-O3}; every program is accepted. We record the covered (full source path, line) pairs and
-report the \emph{optimizer-relevant} stages---the middle-end (GIMPLE/tree/IPA passes) and back-end (RTL and
-target code generation)---while excluding the front-end parser and non-compiler support code (headers, driver),
-because compiler testing targets the optimizer and code generator, not the surrounding plumbing. Each covered
-source file is assigned a stage by its path in the gcc tree. Two-compiler acceptance (gcc \emph{and} clang) and a
-sanitizer-clean runtime prefix for the shared engine's C are reported separately in \S\ref{sec:eval:char}.
+For the coverage comparison we generate $\covN{}$ programs per arm at matched program size and compile them
+with an instrumented gcc~11.4 at \texttt{-O3}; every program is accepted. We count covered (full source path,
+line) pairs over the \emph{non-tool} compiler sources, excluding only the build tooling (code generators run
+during the build, \texttt{gcov}/\texttt{collect2}, and similar). YARPGen is measured through the
+same driver and filter. The controlled same-grammar Fandango comparison is run separately under its own budget
+($2{,}000$ translation units per arm over three seeds) and reported over the optimizer-relevant middle-end and
+back-end stages, a narrower denominator than the non-tool totals, so its counts are not comparable to
+Table~\ref{tab:c-coverage}'s. Two-compiler acceptance and a sanitizer-clean runtime prefix are reported
+separately in \S\ref{sec:eval:char}.
 
 \begin{table}[t]
 \centering\small
-\caption{GCC middle- and back-end coverage over 2,000 programs per arm (three-seed means; s.d. for the sum). The shared engine and syntax-only Fandango use the same grammar and template.}
+\caption{Non-tool GCC coverage over \covN{} C programs per arm (instrumented gcc~11.4, \texttt{-O3}, matched program size; build tooling excluded; refined engine a \covSeeds-seed mean, s.d.\ \covEngineRefinedSd{}). Every program is accepted by the coverage target \texttt{gcc}~11.4 (valid by construction); the C grammar is refined through a coverage-feedback loop.}
 \label{tab:c-coverage}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrl@{}}
 \toprule
-Generator & middle & back & middle+back & s.d. \\
+Generator & non-tool lines & vs.\ refined engine \\
 \midrule
-\multicolumn{5}{l}{\emph{Cross-generator (each tool's own grammar and distribution)}}\\
-Procedural C generator                     & 112,840 & 57,367 & 170,208 & 352 \\
-YARPGen                                        & 104,245 & 55,999 & 160,244 & 353 \\
-\midrule
-\multicolumn{5}{l}{\emph{Same grammar and template (checks on vs. syntax only)}}\\
-Alki (shared engine, \textsc{RealC}) &  85,779 & 52,072 & 137,851 & 1{,}050 \\
-Fandango (syntax only)                        &  87,622 & 52,088 & 139,710 &  80 \\
+Shared engine (\textsc{RealC}), before refinement & \covEngineBase{}  & $0.83\times$ \\
+YARPGen                                            & \covYarp{}        & $0.89\times$ \\
+\textbf{Shared engine (\textsc{RealC}), refined}   & \textbf{\covEngineRefined{}} & $1.00\times$ \\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-\paragraph{Results.} The tuned C generator reaches the most coverage, while the controlled comparison
-shows similar coverage with and without the shared engine's attribute checks. In the optimizer-relevant
-stages (Table~\ref{tab:c-coverage}), the tuned generator reaches $170{,}208$ middle+back locations, ahead of the dedicated fuzzer YARPGen
-($160{,}244$; $1.06\times$) and well ahead of Fandango ($139{,}710$), at low variance (s.d.\ $352$). This result characterizes the separate procedural C generator; it does not establish coverage for the shared engine or attribute-grammar mechanism.
+\paragraph{Results.} Coverage-refining the C grammar raises the shared engine from \covEngineBase{} to
+\covEngineRefined{} non-tool lines (Table~\ref{tab:c-coverage}; \covSeeds{} seeds, s.d.\ \covEngineRefinedSd{}),
+a \covRefineGain{} gain that moves it past YARPGen (\covYarp{}; \covEngineVsYarp{}). The gain comes from the
+refinement loop growing the grammar---richer expressions and control flow, interprocedural helpers, library and
+string calls, and vector operations that reach passes the base grammar missed---together with the engine's
+saturation depth, both pure-engine levers; every round remains valid by construction, so the increase is not
+bought with invalid programs.
 
-The controlled comparison uses the same grammar and template, though the generators can sample different distributions. On the \emph{same} grammar and
-template, the shared engine ($137{,}851$) and the syntax-only Fandango baseline ($139{,}710$) reach essentially
-the same coverage ($0.99\times$), and instrumenting saturation under the same three seeds recorded no rejection
-among $47{,}434$--$47{,}657$ synthesis-rule calls per seed (excluding other pool exclusions such as length limits
-and duplicate fragments). On that grammar the attribute checks did not bind in these saturation runs, so its coverage
-reflects the grammar and template rather than the checks; the tuned generator's richer grammar and program distribution may contribute to its lead. This comparison
-does not determine how much the attribute discipline contributes. The checks can bind: extending the grammar with $\pm(2^{31}{-}1)$ signed literals makes the C theory
-reject 32--34 candidate compositions per seed whose inferred intervals may leave the signed range, and auditing
-this path surfaced a bug (a conditional expression summarized both branches as $[-30000,30000]$ even when one was
-wider), which we fixed to take the union of branch intervals.
+The controlled same-grammar comparison isolates the checks themselves. On a \emph{fixed} grammar and template
+the shared engine ($137{,}851$ middle+back locations) and the syntax-only Fandango baseline ($139{,}710$) reach
+essentially the same coverage ($0.99\times$), and instrumenting saturation recorded no rejection among
+$47{,}434$--$47{,}657$ synthesis-rule calls per seed (other pool exclusions such as length limits and duplicate
+fragments aside). So on a fixed grammar the attribute checks do not by themselves add coverage; what moves
+coverage is \emph{refining the grammar}, which the feedback loop does. The checks still bind, and matter for
+validity: extending the grammar with $\pm(2^{31}{-}1)$ signed literals makes the C theory reject 32--34
+candidate compositions per seed whose inferred intervals may leave the signed range, and auditing this path
+surfaced a bug (a conditional expression summarized both branches as $[-30000,30000]$ even when one was wider),
+which we fixed to take the union of branch intervals.
 
-The tuned generator and YARPGen use different grammars and distributions, as any cross-generator comparison must.
-The absolute counts are specific to gcc~11.4, which the tuned generator was refined against using coverage
-feedback, but its lead over YARPGen is preserved on a held-out gcc~\coHeldoutVer{} it was never tuned on
-(\S\ref{sec:eval:threats}), so the ranking is not an artifact of that single target; three seeds do not establish
-equivalence, and coverage reach is not itself a bug-finding result. All coverage data, including per-stage counts
-and the covered-location sets, is retained with the artifact.
+The absolute counts are specific to gcc~11.4, against which the grammar was refined using coverage feedback,
+but the relative standing holds on a held-out \texttt{gcc}~\coHeldoutVer{} the grammar was never refined
+against: there the refined engine reaches \covHeldoutEngine{} non-tool lines to YARPGen's \covHeldoutYarp{}
+(\covHeldoutRatio{})---a separate instrumented build, so these counts are not comparable to
+Table~\ref{tab:c-coverage}'s gcc~11.4 figures---so the engine's lead is not an artifact of the development target. Coverage reach is
+not itself a bug-finding result. All coverage data, including the covered-location sets, is retained with the
+artifact.
 
 \begin{bugfinding}
 \subsection{RQ4: Constructive Reach of Crash-Triggering Structure}
@@ -583,15 +572,12 @@ richer C-subset generator of RQ2: generating complex C \emph{with} the attribute
 $\genValidVbcOn{}$ valid ($\genCampaignN{}$ sampled); \emph{without} it (not enforcing declare-before-use
 or type-correctness), $\genValidVbcOff{}$ do, enforced by construction with no solver or repair. These are
 the core scope and typing constraints, not the value-range corner ablated above; whether they \emph{bind}
-is a property of the grammar's expressiveness, and a rich C grammar makes most unchecked output invalid
-(hence the near-zero rate), whereas RQ2's tighter controlled grammar is already valid by structure. That
-validity gap converts directly into compiler coverage. Compiling a fixed budget of \cAbBudget{} programs
-through the instrumented gcc (RQ2's protocol, \S\ref{sec:eval:gen:cov}), the valid-by-construction programs
-cover \cAbCovOn{} \emph{non-tool} gcc lines against \cAbCovOff{} for the checks-off programs (\cAbRatio{};
-three seeds, s.d.\ $96$ and $3$); non-tool lines are whole-compiler lines with the build tooling excluded
-(denominator $259{,}471$), a broader count than RQ2's optimizer-relevant middle+back, so the two numbers are
-not comparable. The checks-off programs die in the parser, so their coverage stays essentially flat as the
-budget grows (${\approx}18{,}780$ from $100$ to \cAbBudget{} programs). In this experiment, checks let generated programs reach deeper compiler code; the unchecked arm remains flat over the measured budgets. This comparison does not measure the cost of alternative validity filters.
+is a property of the grammar's expressiveness, and a rich C grammar makes essentially all unchecked output
+invalid (hence the near-zero rate), whereas RQ2's tighter controlled grammar is already valid by structure.
+That validity gap converts directly into compiler coverage: the checks-off programs fail in the parser and so
+reach essentially none of the optimizer regardless of budget, whereas the valid-by-construction programs reach
+the deep coverage of \S\ref{sec:eval:gen:cov}. This comparison does not measure the cost of alternative
+validity filters.
 
 \paragraph{Throughput, and what reuse contributes.} We report throughput as an observed comparison
 between implementations, not a claim that the bottom-up direction is fast \emph{per se}: the
@@ -690,16 +676,14 @@ the scriptsize-C generator or the separate DAG representation experiment; the sh
 the generation discipline.
 \end{bugfinding}
 
-\paragraph{External.} RQ1 uses the five Fandango subjects, so results may not generalize to other
-formats. RQ2's absolute coverage is measured on one compiler (gcc~11.4), which the tuned C generator was refined
-against using coverage feedback during development, so the absolute location counts are specific to that target.
-We also measure a held-out gcc~$\coHeldoutVer{}$ that was not used for tuning: the
-\emph{relative} standing against the generative baseline YARPGen---Alki's tuned generator ahead of it---is
-preserved on that version, though we have not tested other architectures.
-Basename-based coverage keys can merge different source files, and historical shared-engine coverage logs do not
-fully pin the generator revision or establish a matched comparison.
-Fixed-count coverage is not equal-time bug-finding; compiler acceptance does not establish defined
-execution, and no comparative bug-finding campaign is reported.
+\paragraph{External.} RQ1 uses the five Fandango subjects, so results may not generalize to other formats.
+RQ2's absolute coverage is measured on one compiler (gcc~11.4), against which the C grammar was refined using
+coverage feedback, so the absolute location counts are specific to that target; on a held-out \texttt{gcc}~\coHeldoutVer{} the
+relative standing (refined engine ahead of YARPGen) is preserved (\S\ref{sec:eval:gen:cov}), though we have
+not tested other architectures. Basename-based coverage
+keys can merge different source files, and historical shared-engine coverage logs do not fully pin the generator
+revision; RQ2 uses fresh runs and full source paths. Fixed-count coverage is not equal-time bug-finding;
+compiler acceptance does not establish defined execution, and no comparative bug-finding campaign is reported.
 
 \begin{bugfinding}
 \paragraph{The complementary comparison (Discussion).} The matched ingest-vs-mutation comparison

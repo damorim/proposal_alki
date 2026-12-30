@@ -11,14 +11,16 @@ declaration in an enclosing scope (C1), and a variable may not be declared twice
 same scope (C2). Figure~\ref{fig:ssc} shows how \tool tracks these constraints as it
 builds fragments. We then describe how the same discipline generates C programs and
 expressions for compiler testing.
-Figure~\ref{fig:workflow} separates language-specific authoring from generation. The grammar
-is used in both stages. Given the grammar and constraints, an LLM drafts synthesis rules and a
-completion policy; the author retains them after testing against an oracle. During generation, the
-shared engine uses the grammar and rules to compose fragments, discards inadmissible combinations,
-and stores accepted fragments for reuse. The completion policy assembles stored fragments into
-inputs. The first feedback arrow denotes fragment reuse. The separate procedural C generator uses type and range tracking, but not the shared engine,
-its attribute-grammar interface, or its fragment store. Its development loop is distinct: generate C programs, measure GCC coverage, use an LLM to propose
-missing constructs, and revise the generator before the next round
+Figure~\ref{fig:workflow} shows the single construction discipline. Language-specific authoring
+happens once: given a grammar and its constraints, an LLM drafts synthesis rules and a completion
+policy, which the author retains after testing against an oracle. During generation, the shared
+engine uses the grammar and rules to compose fragments, discards inadmissible combinations, and
+stores accepted fragments for reuse; the completion policy assembles stored fragments into inputs.
+The first feedback arrow denotes fragment reuse. A second, outer loop refines the grammar through
+coverage feedback: generated programs are compiled, their GCC coverage is measured, an LLM proposes
+constructs the current grammar misses (each with an example and the pass it targets), and these are
+folded back into the grammar for the next round. Because generation is valid by construction at
+every round, refinement raises coverage without sacrificing validity
 (\S\ref{sec:approach:provenance}).
 
 \begin{figure}[t]
@@ -47,23 +49,26 @@ missing constructs, and revise the generator before the next round
   \draw[arr] (engine) -- (store);
   \draw[arr] (store) -- (complete);
   \draw[arr] ([yshift=-1mm]store.south) |- ([yshift=-5mm]engine.south) -- (engine.south);
-  \draw[arr] (complete.east) -- ++(1.2,0) node[right,align=center,font=\small] {Generated\\inputs};
+  \draw[arr] (complete.east) -- ++(1.0,0) node[right,align=center,font=\small] {Generated\\inputs};
   \draw[arr] (theory.south) -- ++(0,-0.3) -| node[flowlabel, near end, left] {rules} (engine.north);
   \draw[arr] (theory.south) -- ++(0,-0.3) -| (complete.north);
   \node[flowlabel, anchor=west] at (-1.7,0.65) {\textbf{Generation}};
-  % A separate coverage-guided development loop for the tuned C implementation.
-  \node[flowlabel, anchor=west] at (-1.7,-1.45)
-    {\textbf{Procedural C development} (separate generator)};
-  \node[box, text width=23mm] (generate) at (0,-2.2) {Generate};
-  \node[box, text width=23mm] (measure) at (3.6,-2.2) {Measure};
-  \node[box, text width=23mm] (propose) at (7.2,-2.2) {Propose};
-  \node[box, text width=23mm] (revise) at (10.8,-2.2) {Revise};
-  \draw[arr] (generate) -- (measure);
+  % An outer coverage-feedback loop that refines the grammar (one discipline, same engine).
+  \node[flowlabel, anchor=west] at (0.0,-1.35) {\textbf{Coverage-feedback refinement}};
+  \node[box, text width=25mm] (measure) at (3.6,-2.3) {Measure coverage};
+  \node[box, text width=25mm] (propose) at (7.2,-2.3) {Propose constructs};
+  \node[box, text width=25mm] (refine) at (10.8,-2.3) {Refine grammar};
+  \draw[arr] (complete.south) -- ++(0,-0.9) -| (measure.north);
   \draw[arr] (measure) -- (propose);
-  \draw[arr] (propose) -- (revise);
-  \draw[arr] (revise.south) |- ([yshift=-5mm]generate.south) -- (generate.south);
+  \draw[arr] (propose) -- (refine);
+  \draw[arr] (refine.south) -- ++(0,-0.5) -| ([xshift=-6mm]input.south);
+  \node[flowlabel] at (5.2,-3.55) {refine grammar for the next round};
 \end{tikzpicture}}
-\caption{Shared-engine authoring and generation, and the separate procedural C development loop. Draft and Propose use LLMs; the latter uses GCC coverage feedback.}
+\caption{The single construction discipline: author a grammar and attribute theory, then generate by
+composing fragments with the shared engine. For compiler testing, the C grammar is additionally refined
+through a GCC-coverage feedback loop (bottom row); the other formats use authoring and generation only.
+Draft and Propose use LLMs; the engine and its fragment store are unchanged across languages and
+refinement rounds.}
 \label{fig:workflow}
 \end{figure}
 

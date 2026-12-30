@@ -1,0 +1,13 @@
+{
+  "heldout_gcc": "13.3.0",
+  "N": 300,
+  "flags": "-O3",
+  "gcno": 588,
+  "engine_nontool": 234061,
+  "engine_valid": 300,
+  "engine_total": 248769,
+  "yarpgen_nontool": 224880,
+  "yarpgen_valid": 285,
+  "yarpgen_total": 246925,
+  "engine_vs_yarpgen": 1.041
+}

@@ -46,17 +46,18 @@ We instantiate the shared engine for five input formats and for a C subset with 
 structs, and GCC vectors. The C theory tracks types and value ranges, while its completion policy
 supplies declarations, initialization, and a program template. The rules target type correctness and
 the modeled sources of undefined behavior, corroborated by compiler and sanitizer checks
-(\S\ref{sec:eval:realc}; scope of the construction claim in \S\ref{sec:approach:attr}). We also evaluate a separate,
-performance-tuned procedural C generator that also tracks values and types to construct programs.
-It does not use the shared engine or its fragment store; its results characterize that implementation (\S\ref{sec:approach:effort}).
+(\S\ref{sec:eval:realc}; scope of the construction claim in \S\ref{sec:approach:attr}). A
+coverage-feedback loop refines this C grammar---generating programs, measuring GCC coverage, and
+folding in the constructs it misses---while the engine, its fragment store, and the by-construction
+validity guarantee stay fixed (\S\ref{sec:approach:provenance}).
 
 \paragraph{Evaluation.} We compare \tool with ISLa and Fandango across five formats and with
 Fandango and YARPGen on compiler coverage. On scriptsize-C, \tool produces valid inputs at $100\%$ validity
 versus Fandango's $94.6\%$, and under a same-host, size-matched protocol sustains \cgenTputRatio{} Fandango's
 valid-output rate (\S\ref{sec:eval:rq1} reports a second, whole-harness comparison on the same subject). Validity is $98$--$100\%$ on the other four formats, with higher $k$-path diversity on
-four of the five. A $30{,}000$-program sample from the tuned C generator is accepted
-by both \texttt{gcc} and \texttt{clang}; the runtime sample is sanitizer-clean (Wilson CI
-$[99.7,100]$; \S\ref{sec:eval:char}).
+four of the five. Every program from the shared engine's C theory is accepted by \texttt{gcc}, the
+coverage target, and \rcValidClang{} also by \texttt{clang} (the remainder use GNU~C extensions clang
+does not parse); its runtime sample is sanitizer-clean (Wilson CI \rcSanCI{}; \S\ref{sec:eval:char}).
 
 \begin{bugfinding}
 For bug-finding, the other generators set the bar at zero: Fandango, ISLa, and YARPGen produce no
@@ -71,13 +72,14 @@ new defect. We read this bounded negative result (scoped to the tested oracles, 
 families, and budgets) as consistent with saturation on a fixed adversarial-construct set rather
 than as an intrinsic limit of the method (\S\ref{sec:eval:wild}).
 \end{bugfinding}
-For compiler testing, the tuned C generator reaches more GCC coverage than YARPGen and Fandango
-(\S\ref{sec:eval:gen:cov}). In the controlled same-grammar comparison, the shared engine and a syntax-only Fandango baseline reach
-similar coverage; the C saturation runs reject no candidate through an attribute rule. The comparison does
-not establish how much of the tuned generator's lead comes from the attribute discipline.
-In checks-on/off experiments, validity improves coverage on a rich C grammar and query efficiency
-on SQLite. These cases illustrate how the effect depends on the grammar, the constraints, and the
-cost of consuming inputs (\S\ref{sec:discussion:applies}).
+For compiler testing, the shared engine's C grammar, refined through a coverage-feedback loop, reaches
+more GCC coverage than YARPGen while every program remains valid by construction: refinement raises
+coverage from \covEngineBase{} to \covEngineRefined{} lines on the unchanged engine
+(\S\ref{sec:eval:gen:cov}). A controlled same-grammar
+comparison with a syntax-only Fandango baseline isolates the attribute checks' own contribution on a
+fixed grammar. In checks-on/off experiments, validity improves coverage on a rich C grammar and query
+efficiency on SQLite. These cases illustrate how the effect depends on the grammar, the constraints, and
+the cost of consuming inputs (\S\ref{sec:discussion:applies}).
 
 \paragraph{Contributions.}
 \begin{itemize}
@@ -85,6 +87,7 @@ cost of consuming inputs (\S\ref{sec:discussion:applies}).
   reuses them across inputs, together with an assessment of language-specific authoring costs.
   \item An evaluation of validity, throughput, and diversity across five formats, and ablations
   of generation direction, constraint tracking, and fragment reuse.
-  \item C compiler coverage comparisons, including a same-grammar check of the attributes' contribution,
-  and a SQL case study examining validity and coverage at a fixed query budget.
+  \item C compiler coverage comparisons, including a coverage-feedback refinement of the C grammar on
+  the unchanged engine and a same-grammar check of the attributes' contribution, and a SQL case study
+  examining validity and coverage at a fixed query budget.
 \end{itemize}

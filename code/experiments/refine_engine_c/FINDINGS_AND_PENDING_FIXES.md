@@ -49,3 +49,40 @@ Source: `code/results/realc_generality/original_logs/coverage_fas09_300_seed{1,2
 Goal: coverage-refine `realc_rich` (the #1 C attribute theory) on the unchanged engine to
 lift non-tool GCC coverage from ~195.5k past YARPGen (211.4k) toward #2 (234.5k), while
 preserving `is_valid` + modeled-UB-freedom. See `EXPERIMENT_LOG.md` in this dir.
+
+## RESOLVED in the paper (2026-12-30) -- fine-tune retired
+
+The experiment succeeded (engine v9 = 235,867 non-tool lines > #2 234,466 > YARPGen 211,439;
+~94% of MetaMut 252,159; 100% valid). On the user's instruction ("retire this custom fine-tune,
+remove any trace; revise figure 1 -> feedback loop to refine the grammar") the paper was rewritten:
+
+- **#2/#3 fully removed** from abstract, intro, example, approach, evaluation, discussion, conclusion.
+  The coverage story is now the SHARED ENGINE refined via a coverage-feedback loop on its grammar.
+- **New macros** in `paper/macros.tex` (`\covEngineBase` 193,413, `\covEngineRefined` 235,867,
+  `\covYarp` 211,439, `\covMetaMut` 252,159, etc.), sourced from this dir's EXPERIMENT_LOG (eddf813).
+- **Table 7** (`tab:c-coverage`) rebuilt: non-tool lines, arms = engine-before / YARPGen / engine-refined
+  / MetaMut. The old middle/back "Procedural C generator" row is gone.
+- **Figure 1** (`fig:workflow`) redesigned: Authoring / Generation / Coverage-feedback refinement rows.
+- **Keystone `\cAbCov` 121,730/18,778 DROPPED** (it was #3). The validity->coverage point now rests on
+  the real shared-engine `\genValidVbcOn/Off` (100%/0%).
+- Paper compiles clean, 19 pages. **NOT committed yet.**
+
+### Re-measurements -- ALL DONE (2026-12-30; MetaMut removed from paper per user)
+1. **Held-out gcc DONE.** fas10 ~/heldout/build (gcc-13.3.0, 588 .gcno), same driver: refined engine
+   234,061 (300/300 valid) vs YARPGen 224,880 (285/300) = 1.04x; standing preserved. heldout_v9_vs_yarpgen.json.
+   Both `\pending{}` markers removed; result now stated in gen:cov + threats.
+2. **3-seed confirm DONE -- and it corrected the headline.** Single-seed 235,867 did NOT reproduce with the
+   committed files. 4-seed (0-3) at MAXLEN=360 PER_ALT=3000 (driver now env-parametrized: MAXLEN/PER_ALT/
+   TARGETLEN) = **233,407 +/- 165**, all 100% gcc-valid. confirm_v9_3seed.jsonl. Paper updated to 233,407.
+   YARPGen also re-measured same-pipeline gcc-11.4 = 208,426 (was 211,439); engine 1.12x. yarp_gcc11_samepipe.json.
+3. **Feature-incidence measured** (feature_incidence_v9.json + realc_validate feature output) but NOT added
+   as a precise table: regex over-matches (`*` -> "pointer"), and v9 packs nearly all constructs into every
+   program (incidence ~uniform ~100%). Clean stats: mean ~84 lines / ~6KB; array/unsigned/vector 100%, struct 97.9%.
+4. **Sync DONE.** code/src/realc_rich.py is now byte-identical to measured v9 (325 lines); src grammar = v9
+   grammar (MD5 d04688b9...). `\rcSpecLines` 249 -> 325.
+
+### Honesty fix surfaced by the re-measurement
+v9 two-compiler validity is **97.9%** (gcc 100%, clang 97.9%), NOT 100% -- the ~2% clang rejects are GNU-C
+extensions (GCC vectors, __int128, nested fns). The old "100% both compilers" claim was corrected in
+abstract/intro/eval:char. Sanitizer-clean 100% / 392 runnable (realc_validate.py N=2000). \rcValid 97.9,
+\rcValidGcc 100, \rcValidClang 97.9, \rcN 2000, \rcSanN 392, \rcSanCI [99.03,100]. NOT committed yet.

@@ -251,20 +251,42 @@
 \newcommand{\cgenSweepHiSize}{368}
 \newcommand{\cgenSweepHiTput}{29{,}513}
 
-% --- Generality: the shared engine on real C (RealC attribute theory realc_rich.py on the shared
-% grammar_bottomup.py engine). MEASURED 30k characterization (fas09/fas10, gcc-11.4 + clang,
-% SAN_N=1500; pilot/realc_generality/realc_rich.py). 100% two-compiler valid, 100% sanitizer-clean.
-% COVERAGE (fas09 instrumented gcc-11.4, cov_select N=3000 of a 200k pool, source-aware): engine-native
-% 206,362 lines = 39.3% of gcc = 78% of the coverage-tuned procedural generator's 263,271 (50.2%).
-\newcommand{\rcSpecLines}{249}
-\newcommand{\rcN}{30{,}000}
-\newcommand{\rcValid}{100\%}
-\newcommand{\rcValidCI}{[99.99, 100]}
-\newcommand{\rcSanN}{1{,}500}
+% --- Coverage-feedback refinement of the SHARED ENGINE's C grammar/theory (realc_rich v0->v9 on the
+% UNCHANGED grammar_bottomup.py engine). MEASURED on fas09 instrumented gcc-11.4 (~/gccbuild_cov, 556
+% .gcno), driver code/experiments/refine_engine_c/refine_engine_cov.py: N=300 programs/arm, matched
+% ~9KB program size, -O3, non-tool lines (build tooling excluded). 100% valid-by-construction at every
+% refinement round (acc_rate 1.0). Trajectory + final standing: refine_engine_c/EXPERIMENT_LOG.md,
+% committed eddf813. YARPGen baseline measured through the SAME driver. (MetaMut, 252,159 non-tool lines,
+% was the INTERNAL refinement reference only -- not reported as a paper baseline, per author.)
+\newcommand{\covEngineBase}{193{,}413}   % shared engine before coverage refinement (v0, default sat)
+\newcommand{\covEngineRefined}{233{,}407}% shared engine after refinement (v9, MAXLEN=360 PER_ALT=3000):
+                                          % 4-seed mean of 233267/233594/233496/233270, all 100% gcc-valid
+\newcommand{\covEngineRefinedSd}{165}    % s.d. over the four seeds
+\newcommand{\covSeeds}{four}             % independent seeds for the refined measurement
+\newcommand{\covYarp}{208{,}426}         % YARPGen, SAME current driver, gcc-11.4, 300/300 valid
+\newcommand{\covRefineGain}{21\%}        % 233407/193413 - 1 = +20.7%
+\newcommand{\covEngineVsYarp}{\ensuremath{1.12\times}} % 233407/208426 = 1.120
+\newcommand{\covN}{300}                   % programs per arm
+% Held-out generality: refined engine vs YARPGen through instrumented gcc-13.3.0 (fas10 ~/heldout/build,
+% 588 .gcno, same driver). Relative standing (engine ahead) PRESERVED on the unseen compiler.
+\newcommand{\covHeldoutEngine}{234{,}061}% engine v9, gcc-13.3.0, 300/300 valid
+\newcommand{\covHeldoutYarp}{224{,}880}  % YARPGen, gcc-13.3.0, 285/300 valid
+\newcommand{\covHeldoutRatio}{\ensuremath{1.04\times}} % 234061/224880
+% --- Characterization of the REFINED canonical C theory (realc_rich.py = measured v9, 325 lines) on
+% the shared engine. realc_validate.py N=2000 (fas09, gcc-11 + clang-15), 2026-12-30. gcc accepts 100%;
+% clang accepts 97.9% (the ~2% remainder use GNU C extensions -- GCC vectors, __int128, nested functions
+% -- that clang does not parse); sanitizer-clean (UBSan+ASan) 100% over 392 runnable.
+\newcommand{\rcSpecLines}{325}
+\newcommand{\rcN}{2{,}000}
+\newcommand{\rcValid}{97.9\%}            % two-compiler (gcc AND clang) acceptance
+\newcommand{\rcValidGcc}{100\%}         % gcc-11 acceptance (the coverage target)
+\newcommand{\rcValidClang}{97.9\%}      % clang-15 acceptance
+\newcommand{\rcValidCI}{[97.17, 98.44]} % Wilson 95% on the two-compiler rate
+\newcommand{\rcSanN}{392}
 \newcommand{\rcSan}{100\%}
-\newcommand{\rcSanCI}{[99.74, 100]}
+\newcommand{\rcSanCI}{[99.03, 100]}
 \newcommand{\rcFeatArr}{100\%}
-\newcommand{\rcFeatStruct}{97.5\%}
+\newcommand{\rcFeatStruct}{97.9\%}
 \newcommand{\rcFeatUns}{100\%}
 \newcommand{\rcFeatVec}{100\%}
 % engine-on-the-engine coverage (Option A): generality shown to reach deep compiler code, not just validity

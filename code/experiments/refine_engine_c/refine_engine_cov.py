@@ -44,10 +44,15 @@ def gen_engine(theory, grammar, N, seed):
     modname, clsname = theory.split(":")
     spec = getattr(importlib.import_module(modname), clsname)()
     g = A.load_grammar(grammar)
+    # Saturation knobs (env-overridable, defaults = the per-iteration measurement config).
+    # The v9 headline (235,867) was measured at MAXLEN=360 PER_ALT=3000 TARGETLEN=360.
+    MAXLEN = int(os.environ.get("MAXLEN", "180"))
+    PER_ALT = int(os.environ.get("PER_ALT", "500"))
+    TARGETLEN = int(os.environ.get("TARGETLEN", "360"))
     out = []; r = 0
     while len(out) < N:
-        comp = A.saturate(g, spec, maxlen=180, per_alt=500, seed=seed + r + 1)
-        out += spec.emit(comp, min(4000, N - len(out)), seed=1000 + seed + r, target_len=360)
+        comp = A.saturate(g, spec, maxlen=MAXLEN, per_alt=PER_ALT, seed=seed + r + 1)
+        out += spec.emit(comp, min(4000, N - len(out)), seed=1000 + seed + r, target_len=TARGETLEN)
         r += 1
     return out[:N]
 
@@ -118,7 +123,10 @@ if __name__ == "__main__":
     v, tot, nt = measure(srcs, W)
     res = {"theory": theory, "grammar": os.path.basename(grammar), "N": N, "seed": seed,
            "flags": " ".join(FLAGS), "gen_s": gens, "accepted": v, "acc_rate": round(v / N, 4),
-           "covered_total": tot, "covered_nontool": nt, "gcno": len(GCNO)}
+           "covered_total": tot, "covered_nontool": nt, "gcno": len(GCNO),
+           "maxlen": int(os.environ.get("MAXLEN", "180")),
+           "per_alt": int(os.environ.get("PER_ALT", "500")),
+           "target_len": int(os.environ.get("TARGETLEN", "360"))}
     print(json.dumps(res), flush=True)
     tag = "%s_%s_N%d_s%d" % (theory.split(':')[0],
                              os.path.basename(grammar).replace('.grammar.json', ''), N, seed)

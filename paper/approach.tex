@@ -117,12 +117,10 @@ is given, so a missing or incorrect rule is not corrected automatically.
 The same mechanism specializes to whatever obligation a format's validity demands; what changes per format
 is the attribute a fragment carries and the policy that discharges it, not the engine. Its most demanding
 case is C, where the attribute grows from a name set to a type and, for well-defined execution, to a
-value range. For comparison, a separate tuned C generator uses dedicated procedural code. Its expression
-routine recursively builds operands and returns code with range bounds; its context tracks variables
-and types, and its program routines assemble declarations, statements, and templates. It also emits
-focused program families. It does not consume an S-attributed grammar or reuse the shared engine's
-fragment store. Thus its coverage results assess a different generator, not an optimized implementation
-of the shared engine (\S\ref{sec:eval:realc}).
+value range. The C grammar and theory are developed through a coverage-feedback loop
+(\S\ref{sec:approach:provenance}): the engine, its fragment store, and the by-construction validity
+guarantee are unchanged, and only the grammar and synthesis rules grow as coverage feedback identifies
+constructs the current grammar misses (\S\ref{sec:eval:gen:cov}).
 
 The shared-engine C theory records types and value ranges for selected expression nonterminals. Its grammar separates signed, unsigned, floating-point, and vector expressions, and the synthesis rules reject selected inadmissible combinations. The C completion policy supplies declarations, initialization, helper functions, and a checksum-bearing program template. These language-specific choices are part of the correctness argument; the shared engine does not verify C's full type system or the template.
 
@@ -148,9 +146,9 @@ sources (\emph{division by zero}, \emph{out-of-range shift}, and \emph{out-of-bo
 made safe \emph{in the fragment's own construction}, on unsigned operands whose arithmetic is defined: a
 divisor is forced nonzero (\texttt{$e$ / (($d$)\,|\,1u)}), a shift amount is masked to the width
 (\texttt{$e$ << ($k$\,\&\,31u)}), and an index is reduced modulo the array length
-(\texttt{arr[(unsigned)($e$) \% $n$]}). The theory also uses unsigned operations and range-reduced long operands. Some floating-point expressions use bounded operands before conversion to integer; other patterns copy floating-point bytes into an unsigned value. These choices rely on the implementation and target assumptions, including integer widths and GCC vector extensions. These rules target the listed UB sources; a complete guarantee also depends on the environment and other constructs. The completion policy routes selected generated state to a final checksum. This is intended to retain useful computation, but it does not prove that every generated value influences the checksum, that the sink is reached, or that computation survives optimization; the tuned C generator's experiment observes elimination of complex arithmetic. Separately, in the tuned C generator's characterization sample of
-$\charN{}$ programs, no UBSan+ASan counterexample appears under either gcc or clang ($\charUBn{}$ runtime checks, sanitizer-clean rate $\charUBfree{}$,
-Wilson CI $\charUBci{}$; \S\ref{sec:eval:char}).
+(\texttt{arr[(unsigned)($e$) \% $n$]}). The theory also uses unsigned operations and range-reduced long operands. Some floating-point expressions use bounded operands before conversion to integer; other patterns copy floating-point bytes into an unsigned value. These choices rely on the implementation and target assumptions, including integer widths and GCC vector extensions. These rules target the listed UB sources; a complete guarantee also depends on the environment and other constructs. The completion policy routes selected generated state to a final checksum. This is intended to retain useful computation, but it does not prove that every generated value influences the checksum, that the sink is reached, or that computation survives optimization. In the shared engine's C characterization sample of
+$\rcN{}$ programs, no counterexample appears in $\rcSanN{}$ Clang UBSan+ASan runtime checks (sanitizer-clean rate $\rcSan{}$,
+Wilson CI $\rcSanCI{}$; \S\ref{sec:eval:char}).
 
 \subsection{Component storage and sharing}
 \label{sec:approach:dag}
@@ -231,10 +229,10 @@ show the engine is not attribute-only.
   \end{tabular*}
 \end{table}
 
-The reuse account must also state the separate C-subset generator's cost: the generator of
-\S\ref{sec:eval:gen} that produces the coverage results is a separate $\approx\!580$-line realization
-reusing \emph{none} of the $\approx\!550$-line engine, so the engine-reuse evidence (Table~\ref{tab:effort})
-and its coverage evidence (\S\ref{sec:eval:gen}) concern different implementations and construction mechanisms. The five formats are also the RQ1 subjects, not an independent generality sample
+The C theory that produces the coverage results (\S\ref{sec:eval:gen}) is itself an attribute theory over
+the shared engine, like the five RQ1 formats: its per-format cost is the grammar and synthesis rules,
+refined by coverage feedback (\S\ref{sec:approach:provenance}), over the same $\approx\!550$-line engine,
+not a separate generator. The five formats are also the RQ1 subjects, not an independent generality sample
 (\S\ref{sec:eval:threats}).
 
 \subsection{A protocol for the grammars and attributes}
@@ -248,13 +246,16 @@ differential gcc/clang checksum for liveness; (2)~have an LLM generate the synth
 policy, or emitter from the grammar and that objective; (3)~keep the result only when it passes the
 oracle. Table~\ref{tab:effort} gives the per-format size.
 
-For the tuned C generator, the development protocol iterates using coverage feedback:
-each round generates programs, measures gcc coverage, and an \emph{independent}, per-round-isolated,
-read-only LLM analyzer proposes a structured list of missing constructs (each with an example and the
-pass it targets) to add before the next round. This loop is scripted and released with the artifact.
-Because development used coverage on the measured compiler, we interpret RQ2's absolute numbers as reach on that
-development target. The relative standing also holds on a held-out gcc version, although that does not rule out
-overfitting to the development target (\S\ref{sec:eval:gen:cov},~\S\ref{sec:eval:threats}).
+The C grammar and attribute theory are developed through the same coverage-feedback loop, applied to the
+shared engine: each round generates programs with the unchanged engine, measures gcc coverage, and an
+\emph{independent}, per-round-isolated, read-only LLM analyzer proposes a structured list of missing
+constructs (each with an example and the pass it targets), which are added to the \emph{grammar and
+synthesis rules}---not to any procedural generator---before the next round. Every round stays valid by
+construction, so coverage rises without a validity regression (\S\ref{sec:eval:gen:cov}). This loop is
+scripted and released with the artifact. Because development used coverage on the measured compiler, we
+interpret RQ2's absolute numbers as reach on that development target. The relative standing also holds on a
+held-out gcc version, although that does not rule out overfitting to the development target
+(\S\ref{sec:eval:gen:cov},~\S\ref{sec:eval:threats}).
 
 We document but do not evaluate this protocol: no controlled success rate, and the per-rule generation
 prompts were unlogged, so the reproducible artifact is the released rules that pass the oracles, not the
