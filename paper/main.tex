@@ -13,6 +13,9 @@
 \newcommand{\xmark}{\ding{55}}
 \newcommand{\pmark}{\ensuremath{\sim}}
 \newcommand{\rotbox}[1]{\rotatebox{90}{#1}}
+% inline circled step number, matching the badges in Figure 1 (tikz-free so it is
+% safe in captions and other moving arguments)
+\newcommand{\cnum}[1]{\textcircled{\raisebox{0pt}{\scriptsize\bfseries #1}}}
 \usepackage{colortbl}
 % ablation cell shading: improvement (better without the feature) vs regression (worse)
 \newcommand{\gcell}[1]{\cellcolor{green!14}#1}

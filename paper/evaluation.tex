@@ -40,7 +40,7 @@ generator}: a separate, performance-optimized C generator that applies the same 
 discipline in dedicated code, reusing none of the engine and not derived from it automatically
 (\S\ref{sec:eval:realc},~\S\ref{sec:approach:effort}). We then answer the three research questions.
 
-\paragraph{Implementations and evidence.} The shared engine composes attributed fragments for the five
+The shared engine composes attributed fragments for the five
 RQ1 formats and for C, using language-specific synthesis rules and completion policies
 (\S\ref{sec:approach:attr}). Its C characterization and controlled same-grammar coverage comparison
 are reported in \S\ref{sec:eval:realc} and RQ2. The separate tuned C generator uses dedicated code;
@@ -65,7 +65,7 @@ on different grammars would be meaningless. RQ1's constrained-C case and RQ2 use
 as the validity oracle and coverage target, while the characterization (\S\ref{sec:eval:realc}) validates
 with \texttt{gcc-12} and \texttt{clang}.
 
-\paragraph{Baselines, and why each.} For RQ1 the baselines are the two grammar-with-constraints
+\paragraph{Baselines.} For RQ1 the baselines are the two grammar-with-constraints
 generators that define the state of the art: \textbf{ISLa}~\cite{isla} (an SMT/Z3 solver) and
 \textbf{Fandango}~\cite{fandango} (evolutionary search). RQ2 coverage compares the shared engine against a
 syntax-only Fandango translation of the same C grammar, the UB-free C \emph{generator}
@@ -78,7 +78,7 @@ The deferred bug-finding arm additionally uses the \emph{mutation} fuzzers \text
 $35{,}473$ C programs IssueMut~\cite{issuemut} distilled from GCC and LLVM bug reports.
 \end{bugfinding}
 
-\paragraph{Metrics, mapped to the baselines' own.} RQ1 reuses the Fandango/ISLa metrics: speed
+\paragraph{Metrics.} RQ1 reuses the Fandango/ISLa metrics: speed
 (inputs/s in a fixed budget), diversity ($k$-path coverage at $k{=}4$ from Fandango's own
 \texttt{compute\_coverage}), conciseness (input length), and validity (the fraction accepted by each
 subject's reference oracle, e.g.\ clang for scriptsize-C). Because $k$-path is a count ratio whose
@@ -122,12 +122,10 @@ those that compile cleanly so the attribution control is well-defined. Only the 
 baselines mutate a seed, \tool keeps a seed's prefix and perturbs its size and width literals.
 \end{bugfinding}
 
-\paragraph{Budgets and protocol.} RQ1 uses the baselines' fixed-time protocol; RQ2 compares at a
+\paragraph{Protocol and hardware.} RQ1 uses the baselines' fixed-time protocol; RQ2 compares at a
 fixed valid-program count (\S\ref{sec:eval:gen:cov}). Each compiler invocation runs under
 address-space and CPU limits (\texttt{RLIMIT\_AS}, \texttt{RLIMIT\_CPU}), so a pathological input
-that triggers an enormous allocation is bounded rather than skewing the run.
-
-\paragraph{Hardware.} RQ1's generators are \emph{single-threaded}, so throughput reflects the
+that triggers an enormous allocation is bounded rather than skewing the run. RQ1's generators are \emph{single-threaded}, so throughput reflects the
 algorithm, not parallelism. We ran \tool and Fandango live on one core of a single workstation (10-core
 Apple M5, $32$\,GB RAM) over the same ten seeds, a same-host comparison; ISLa's figures are from its
 published transcript on different hardware. The RQ2 coverage experiment runs on a Linux x86\_64 server
@@ -174,8 +172,9 @@ runs. We generate \rcN{} programs, apply the two-compiler acceptance oracle of \
 \rcSanN{} runnable programs from a prefix, and measure compiler coverage separately. Sanitizer build failures and timeouts are excluded from that runtime denominator.
 
 \paragraph{Results: validity.} Every program is accepted by both compilers (\rcValid{} two-compiler
-validity, Wilson CI \rcValidCI{}) and no sanitizer counterexample appears in the \rcSanN{} runtime checks
-(\rcSan{} sanitizer-clean, CI \rcSanCI{}). A fresh run of the checked-in shared engine on gcc~11.4 and clang~15 accepted all $300$ programs; all $100$ runnable programs in its sanitizer prefix passed Clang UBSan and ASan.
+validity, Wilson CI \rcValidCI{}) and no sanitizer counterexample appears in this run's \rcSanN{} runtime checks
+(\rcSan{} sanitizer-clean, CI \rcSanCI{}; a cost-bounded prefix for the shared engine, distinct from
+the tuned generator's \charUBn{}-program executed sample above). A fresh run of the checked-in shared engine on gcc~11.4 and clang~15 accepted all $300$ programs; all $100$ runnable programs in its sanitizer prefix passed Clang UBSan and ASan.
 
 \paragraph{Results: coverage.} We compare the shared engine with Fandango, YARPGen, and the tuned C generator in RQ2. Earlier shared-engine coverage logs do not pin all revisions and used basename-based source keys; RQ2 instead uses fresh runs and full source paths.
 
@@ -202,8 +201,9 @@ different validation costs, we read the margin as order-of-magnitude, not a prec
 \paragraph{Results.} Table~\ref{tab:rq1} reports all five subjects; scriptsize-C
 (declared-before-use + no-redeclaration), featured in both Fandango papers, is the hard case.
 On the sampled scriptsize-C inputs, \tool achieves $100\%$ oracle acceptance at $\approx$$79{,}000$/s,
-about $1{,}150\times$ Fandango's estimated valid-program rate on the same host (ISLa's transcript rate is lower
-still but on different hardware, a reference point, not a same-host ratio). \tool is also more
+about $1{,}150\times$ Fandango's estimated valid-program rate on the same host (a quick whole-harness
+figure; the hardened, size-matched comparison later in this subsection sharpens it to \cgenTputRatio{}).
+ISLa's transcript rate is lower still but on different hardware, a reference point, not a same-host ratio. \tool is also more
 \emph{diverse}: $k$-path $34.8\%$ ($34.6$--$34.9$ across seeds) against Fandango's $26.6\%$,
 significant by Mann--Whitney ($\hat{A}_{12}{=}0.99$, $p<3\times10^{-4}$; ISLa's $k$-path is on a
 non-comparable denominator, marked n/c). Its programs average $221$ characters to Fandango's $20$, so

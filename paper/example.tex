@@ -22,6 +22,7 @@ expressions for compiler testing.
   >={Stealth[length=4pt]},
   nd/.style={draw,rounded corners=2pt,inner sep=2.5pt,align=center,font=\scriptsize\ttfamily},
   up/.style={->,shorten >=1pt,gray!55},
+  stp/.style={circle,draw,line width=0.3pt,fill=white,inner sep=0.3pt,minimum size=1.1em,font=\scriptsize\bfseries},
   atn/.style={font=\tiny,color=blue!70!black}]
   % leaves
   \node[nd] (zero)at (0,0.95) {0\\[-1pt] {\color{blue!70!black}\tiny $f{=}\emptyset$}};
@@ -37,6 +38,10 @@ expressions for compiler testing.
   \draw[up] (a) -- (expr); \draw[up] (one) -- (expr);
   \draw[up] (expr) -- (stmt); \draw[up] (zero) -- (decl);
   \draw[up] (stmt) -- (root); \draw[up] (decl) -- (root);
+  % step badges: (1) and (2) are independent subtrees, (3) composes them
+  \node[stp] at ([xshift=8pt]expr.east) {1};
+  \node[stp] at ([xshift=-8pt]decl.west) {2};
+  \node[stp] at ([xshift=9pt]root.east) {3};
 \end{tikzpicture}}
 \end{minipage}%
 \hfill
@@ -64,8 +69,9 @@ expressions for compiler testing.
 \end{minipage}
 \caption{(a) Bottom-up synthesis for \texttt{\{ int a=0; (a)+(1); \}}. Nodes show
 fragments and their $f$ (free variables) and $d$ (declarations) attributes; arrows
-point from children to parents. The declaration discharges the statement's free
-\texttt{a}, yielding $f=\emptyset$ at the root. (b) Core scriptsize-C productions
+point from children to parents. Badges \cnum{1}--\cnum{3} mark the composition events: the
+independent use \cnum{1} and declaration \cnum{2}, then their composition \cnum{3}, where the
+declaration discharges the statement's free \texttt{a}, yielding $f=\emptyset$ at the root. (b) Core scriptsize-C productions
 and synthesis rules; $+$ denotes set union. In the sequence rule, $s$ is the first
 block item and $ss$ the remaining statements. Here \texttt{overlap(d)} means that $s.d$ and $ss.d$ intersect; the rule rejects such sequences. The full benchmark also includes
 multi-digit integers and control flow.}
@@ -85,20 +91,23 @@ declarations it still needs from its context or an earlier statement, and $\math
 the variables it declares in its current scope. Each production computes a fragment's attributes from its children's, by the
 synthesis rules beside the grammar (Fig.~\ref{fig:ssc}b); \S\ref{sec:approach:attr} states them
 formally as one $\mathit{synth}_p$ per production, mapping the children's attributes to the
-parent's, or to $\bot$ when they are incompatible.
+parent's, or to $\bot$ when they are incompatible. The implementation stores these sets as
+fixed-width bitmasks, so each rule's union, difference, and overlap test is a constant-time word
+operation---the constant-time attribute check the approach relies on (\S\ref{sec:approach:attr}).
 
 Figure~\ref{fig:ssc}a illustrates the construction of
-\texttt{\{ int a=0; (a)+(1); \}}. The expression \texttt{(a)+(1)} has
-$\mathit{free}=\{a\}$: it uses \texttt{a} without declaring it. Adding a semicolon
-preserves that obligation. Separately, \texttt{int a=0;} has
-$\mathit{decls}=\{a\}$ and no free variables. When the declaration precedes the
+\texttt{\{ int a=0; (a)+(1); \}}; the badges \cnum{1}--\cnum{3} mark its three composition
+events. \cnum{1}~The expression \texttt{(a)+(1)} has
+$\mathit{free}=\{a\}$: it uses \texttt{a} without declaring it, and adding a semicolon
+preserves that obligation. \cnum{2}~Separately and independently, \texttt{int a=0;} has
+$\mathit{decls}=\{a\}$ and no free variables. \cnum{3}~When the declaration precedes the
 expression statement, the sequence rule subtracts the declared variable from the later
 statement's free set:
 \[
   \emptyset\cup(\{a\}\setminus\{a\})=\emptyset.
 \]
-The declaration and expression can be built independently; the obligation is recorded
-until their composition discharges it.
+Because \cnum{1} and \cnum{2} are built independently, the obligation is simply recorded
+until their composition at \cnum{3} discharges it.
 
 \paragraph{Extension and discharge.} The sequence rule orders declarations and uses: a later statement
 may use what an earlier one declares, but not the reverse, so placing the declaration first closes the
