@@ -25,21 +25,21 @@ expressions for compiler testing.
   stp/.style={circle,draw,line width=0.3pt,fill=white,inner sep=0.3pt,minimum size=1.1em,font=\scriptsize\bfseries},
   atn/.style={font=\tiny,color=blue!70!black}]
   % leaves
-  \node[nd] (zero)at (0,0.95) {0\\[-1pt] {\color{blue!70!black}\tiny $f{=}\emptyset$}};
-  \node[nd] (a)   at (3.1,0)  {a\\[-1pt] {\color{blue!70!black}\tiny $f{=}\{a\}$}};
-  \node[nd] (one) at (4.6,0)  {1\\[-1pt] {\color{blue!70!black}\tiny $f{=}\emptyset$}};
-  % level 1: expr (right subtree)
-  \node[nd] (expr) at (3.85,1.35) {(a)+(1)\\[-1pt] {\color{blue!70!black}\tiny $f{=}\{a\}$}};
-  % level 2: declaration (left, comes first) and statement (right)
-  \node[nd] (decl) at (0,2.25) {int a=0;\\[-1pt] {\color{blue!70!black}\tiny $d{=}\{a\},\,f{=}\emptyset$}};
-  \node[nd] (stmt) at (3.85,2.7) {(a)+(1);\\[-1pt] {\color{blue!70!black}\tiny $f{=}\{a\}$}};
+  \node[nd] (zero)at (0,0)    {0\\[-1pt] {\color{blue!70!black}\tiny $f{=}\emptyset$}};
+  \node[nd] (a)   at (3.05,0) {a\\[-1pt] {\color{blue!70!black}\tiny $f{=}\{a\}$}};
+  \node[nd] (one) at (4.45,0) {1\\[-1pt] {\color{blue!70!black}\tiny $f{=}\emptyset$}};
+  % the two independent subtrees, at the same level: declaration (left) and
+  % the expression statement (right); the <e> ";" step adds no attribute, so it
+  % is drawn as the single statement node rather than a separate expression node
+  \node[nd] (decl) at (0,1.9)    {int a=0;\\[-1pt] {\color{blue!70!black}\tiny $d{=}\{a\},\,f{=}\emptyset$}};
+  \node[nd] (stmt) at (3.75,1.9) {(a)+(1);\\[-1pt] {\color{blue!70!black}\tiny $f{=}\{a\}$}};
   % root
-  \node[nd,fill=black!7] (root) at (1.9,4.0) {\{ int a=0; (a)+(1); \}\\[-1pt] {\color{blue!70!black}\tiny $f{=}\emptyset$}};
-  \draw[up] (a) -- (expr); \draw[up] (one) -- (expr);
-  \draw[up] (expr) -- (stmt); \draw[up] (zero) -- (decl);
+  \node[nd,fill=black!7] (root) at (1.9,3.3) {\{ int a=0; (a)+(1); \}\\[-1pt] {\color{blue!70!black}\tiny $f{=}\emptyset$}};
+  \draw[up] (zero) -- (decl);
+  \draw[up] (a) -- (stmt); \draw[up] (one) -- (stmt);
   \draw[up] (stmt) -- (root); \draw[up] (decl) -- (root);
-  % step badges: (1) and (2) are independent subtrees, (3) composes them
-  \node[stp] at ([xshift=8pt]expr.east) {1};
+  % step badges: (1) and (2) are the two independent subtrees, (3) composes them
+  \node[stp] at ([xshift=8pt]stmt.east) {1};
   \node[stp] at ([xshift=-8pt]decl.west) {2};
   \node[stp] at ([xshift=9pt]root.east) {3};
 \end{tikzpicture}}
@@ -97,9 +97,8 @@ operation---the constant-time attribute check the approach relies on (\S\ref{sec
 
 Figure~\ref{fig:ssc}a illustrates the construction of
 \texttt{\{ int a=0; (a)+(1); \}}; the badges \cnum{1}--\cnum{3} mark its three composition
-events. \cnum{1}~The expression \texttt{(a)+(1)} has
-$\mathit{free}=\{a\}$: it uses \texttt{a} without declaring it, and adding a semicolon
-preserves that obligation. \cnum{2}~Separately and independently, \texttt{int a=0;} has
+events. \cnum{1}~The expression statement \texttt{(a)+(1);} uses \texttt{a} without declaring it,
+so it carries $\mathit{free}=\{a\}$. \cnum{2}~Separately and independently, \texttt{int a=0;} has
 $\mathit{decls}=\{a\}$ and no free variables. \cnum{3}~When the declaration precedes the
 expression statement, the sequence rule subtracts the declared variable from the later
 statement's free set:
