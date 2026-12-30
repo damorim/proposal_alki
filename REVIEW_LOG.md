@@ -223,3 +223,24 @@ artifact not yet prepared; bug-finding deferred) -- not writing-fixable.
 
 Compiles clean; 21 pages (body 19). Commits: d9a2239 (experiment), 872ca1c
 (reframe+RQ4), 592f89b (overclaim fixes), 0e9b624 (measured consumer cost).
+
+### Final state (same night, after the keystone)
+- Demonstrated the decision rule as a 2x2 (Table 6, Discussion): each cell a within-grammar
+  self-ablation. Expensive+bind = rich C on instrumented gcc, checks on/off = 121,730 vs 18,778
+  non-tool lines (6.5x, 3 seeds, sd 96/3; checks-off flat with budget). Cheap+bind = SQLite
+  (RQ4). Don't-bind = RQ2 0.99x tie. This CORRECTED the earlier (wrong) "pays off when consumer
+  is cheap": validity converts wherever constraints bind and matters MOST when inputs are
+  expensive; throughput is the separate axis (converts only when the consumer is cheap).
+- Fixed the asserted 10^6x -> measured ~8 us/query, "three to four orders of magnitude".
+- Disambiguated the two C generators (tuned vs shared engine) once up front; clarified the rich-C
+  ablation disables core declare-before-use/type (not the overflow corner).
+- Score trajectory (memoryless blind avg): 7.3 -> 6.96 (keystone overclaimed) -> 7.3 (fixed) ->
+  7.56 -> 7.46 -> 7.5 -> 7.5. Reviewers now call the decision rule coherent + demonstrated;
+  Relevance ~8.5, Transparency ~8.3.
+- Remaining ceiling (NOT writing-fixable tonight): incremental novelty (combination of known
+  ingredients; concurrent Llull); public anonymous artifact + claim-to-data manifest still to be
+  prepared; no bug-finding (deferred); the most dramatic expensive+bind cell uses a rich grammar
+  (natural, but a "non-contrived expensive+bind in the wild" would raise scientific weight);
+  body is 20pp vs the 18pp target (page-fit pending, deferred until score >= 8.5 per the loop).
+- New code: code/experiments/keystone/ (SQL keystone sql_keystone.py/run_sql_full.py; rich-C
+  gcc-coverage A/B keystone_c_ab.py; results + READMEs). fas09 temp data cleaned up.
