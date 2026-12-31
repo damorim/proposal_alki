@@ -9,12 +9,9 @@ inputs must satisfy enough of a format's rules to reach meaningful behavior, whi
 in ways that exercise different paths. These rules often go beyond syntax. A C program must
 declare variables before use, for example, and a tar archive must carry a correct checksum.
 
-Mutation-based fuzzers address this challenge by changing existing inputs. A useful seed supplies
-valid structure to vary without building everything from scratch. But the structures a fuzzer explores
-depend on its seeds and mutation operators: a literal edit, for example, cannot introduce a language
-construct absent from the seed. Generation offers a complementary route. Given a grammar that describes the desired
-constructs, it can build new inputs without a seed corpus; those inputs can also provide
-starting points for mutation.
+Mutation-based fuzzers vary existing inputs, but their reachable structures depend on the seeds and
+mutation operators. Grammar-based generation can construct inputs without a seed corpus and can also
+supply inputs for mutation.
 
 Generating valid inputs is hard because semantic constraints couple distant parts of an input.
 A program must use variables in scope and with compatible types; differential compiler testing
@@ -74,9 +71,8 @@ than as an intrinsic limit of the method (\S\ref{sec:eval:wild}).
 For compiler testing, the shared engine's C grammar and theory, refined through a coverage-feedback loop, reach
 more GCC coverage than YARPGen: refinement raises
 coverage from \covEngineBase{} to \covEngineRefined{} lines on the unchanged engine
-(\S\ref{sec:eval:gen:cov}). A controlled same-grammar
-comparison with a syntax-only Fandango baseline probes the attribute checks on that fixed grammar (no
-candidate was rejected); a within-generator checks-on/off experiment on SQLite shows validity improves query
+(\S\ref{sec:eval:gen:cov}). In an earlier same-grammar comparison with syntax-only Fandango, the attribute checks reject no
+candidates during saturation. A checks-on/off experiment on SQLite shows that the checks improve query
 efficiency. These cases illustrate how the effect depends on the grammar, the constraints, and
 the cost of consuming inputs (\S\ref{sec:discussion:applies}).
 

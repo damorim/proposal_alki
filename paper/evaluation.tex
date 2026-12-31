@@ -136,8 +136,7 @@ that triggers an enormous allocation is bounded rather than skewing the run. RQ1
 algorithm, not parallelism. We ran \tool and Fandango live on one core of a single workstation (10-core
 Apple M5, $32$\,GB RAM) over the same ten seeds, a same-host comparison; ISLa's figures are from its
 published transcript on different hardware. The RQ2 coverage experiment runs on a Linux x86\_64 server
-with an instrumented gcc build, whose parallelism speeds the measurement, not any one generator. The draft is accompanied by source, experiment scripts, and available result summaries. A full
-claim-to-data manifest and a public anonymous artifact remain to be prepared.
+with an instrumented gcc build, whose parallelism speeds the measurement, not any one generator.
 
 \subsection{C Generator Characterization}
 \label{sec:eval:realc}
@@ -172,7 +171,7 @@ defined C semantics; correctness rests on the rules, template, and modeled assum
 No sanitizer counterexample appears in \rcSanN{} Clang UBSan${+}$ASan runtime checks (\rcSan{} sanitizer-clean,
 CI \rcSanCI{}).
 
-We compare the refined shared engine with Fandango and YARPGen in RQ2. Earlier shared-engine coverage logs do not pin all revisions and used basename-based source keys; RQ2 instead uses fresh runs and full source paths.
+We compare the refined shared engine with Fandango and YARPGen in RQ2 (fresh runs, full source paths).
 
 \subsection{RQ1: Head-to-Head with Grammar-Based Generators}
 \label{sec:eval:rq1}
@@ -184,9 +183,7 @@ the measured configurations. Table~\ref{tab:rq1} reports the results and their t
 \paragraph{Setup.} Each of the five subjects is generated for a fixed $20$\,s wall-clock budget over
 $10$ independent seeds (means; ISLa's figures are from its recorded transcript). Validity uses each
 subject's reference oracle: clang for scriptsize-C; Python~3.10's \texttt{csv.reader} and
-\texttt{xml.etree} and \texttt{docutils}~0.18.1 for CSV/XML/reST; \texttt{bsdtar} for tar. Throughput
-and validity differ by orders of magnitude, so we let the effect sizes speak; $k$-path margins are
-narrower, so there we test \tool against Fandango with a two-sided Mann--Whitney $U$ test and the
+\texttt{xml.etree} and \texttt{docutils}~0.18.1 for CSV/XML/reST; \texttt{bsdtar} for tar. For $k$-path coverage, we test \tool against Fandango with a two-sided Mann--Whitney $U$ test and the
 Vargha--Delaney $\hat{A}_{12}$ effect size, following the guidance for randomized
 algorithms~\cite{arcuri-briand}.
 
@@ -198,22 +195,19 @@ first $300$ \emph{emitted} outputs (a prefix, not a filtered or randomly sampled
 $k$-path is computed on up to $1{,}500$ emitted outputs. As the tools write different output and pay
 different validation costs, we read the margin as order-of-magnitude, not a precise ratio.
 
-\paragraph{Results.} Table~\ref{tab:rq1} reports all five subjects; scriptsize-C
-(declared-before-use + no-redeclaration), featured in both Fandango papers, is the hard case.
+\paragraph{Results.} Table~\ref{tab:rq1} reports all five subjects. The scriptsize-C grammar has declaration-order
+and scope constraints.
 On the sampled scriptsize-C inputs, \tool achieves $100\%$ oracle acceptance at $\approx$$79{,}000$/s,
-about $1{,}150\times$ Fandango's estimated valid-program rate on the same host (a quick whole-harness
-figure; the hardened, size-matched comparison later in this subsection sharpens it to \cgenTputRatio{}).
+about $1{,}150\times$ Fandango's estimated valid-program rate on the same host. A separate
+size-matched comparison appears later in this subsection.
 ISLa's transcript rate is lower still but on different hardware, a reference point, not a same-host ratio. \tool is also more
 \emph{diverse}: $k$-path $34.8\%$ ($34.6$--$34.9$ across seeds) against Fandango's $26.6\%$,
 significant by Mann--Whitney ($\hat{A}_{12}{=}0.99$, $p<3\times10^{-4}$; ISLa's $k$-path is on a
-non-comparable denominator, marked n/c). Its programs average $221$ characters to Fandango's $20$, so
-the speed is not bought with simpler outputs.
+non-comparable denominator, marked n/c). Its programs average $221$ characters, compared with Fandango's $20$.
 
-The pattern holds on CSV, XML, tar, and reStructuredText, once
-each constraint is enforced by construction. On XML, tar, and reStructuredText \tool's $k$-path
+The other subjects are CSV, XML, tar, and reStructuredText. On XML, tar, and reStructuredText \tool's $k$-path
 significantly exceeds Fandango's ($40.1\%$, $28.6\%$, $42.7\%$ against $39.3\%$, $26.9\%$, $38.2\%$;
-$\hat{A}_{12}\!\approx\!1.0$, $p<2\!\times\!10^{-4}$); on CSV it is significantly \emph{below}, by a
-negligible $0.6$ points ($34.1\%$ vs.\ $34.7\%$), a loss we report rather than round away. All four
+$\hat{A}_{12}\!\approx\!1.0$, $p<2\!\times\!10^{-4}$); on CSV it is significantly lower ($34.1\%$ vs.\ $34.7\%$), a difference of $0.6$ percentage points. All four
 hold at $98$--$100\%$ validity, two to three orders of magnitude faster than Fandango
 (Table~\ref{tab:rq1}). tar most tests the by-construction claim: its header checksum and size field are
 not handled by our attribute rules, so \tool fills them with a format-specific
@@ -241,7 +235,7 @@ $\approx$$24{,}000$/s), but through dedicated emission code, not the attribute m
   \end{tabular*}
 \end{table}
 
-\paragraph{Constrained-C deep dive: head-to-head under a shared oracle.}
+\paragraph{Size-matched scriptsize-C comparison.}
 The five-subject comparison ran each generator through its own harness, so we add a direct head-to-head on
 scriptsize-C under a shared oracle, budget, and host. The C grammar comparison in RQ2 uses a syntax-only translation for Fandango; it does not implement the same semantic checks. The protocol hardens the comparison three ways. The
 validity oracle requires \emph{both} \texttt{gcc}~11.4.0 and \texttt{clang} to accept the block wrapped in
@@ -253,14 +247,14 @@ valid-output rate \emph{declines} with budget ($68$/s at $20$\,s to \cgenFandTpu
 its population converges), the conservative choice for the baseline; each tool runs single-threaded over
 \cgenTrials{} trials on one core, \tool's rate reservoir-sampled per program (a lower bound).
 
-\paragraph{Results.} Under this hardened, size-matched protocol (means of \cgenTrials{} trials), \tool is
+\paragraph{Results.} Under this size-matched protocol (means of \cgenTrials{} trials), \tool is
 valid-by-construction, with \cgenAlkiValidRate{} of its programs passing the two-compiler oracle in every
 trial (Wilson $95\%$ CI \cgenAlkiCI{}), against Fandango's \cgenFandValidRate{} (per trial
 \cgenFandValidRange{}), and
 sustains \cgenAlkiTput{} valid programs per second to Fandango's \cgenFandTput{}/s (about \cgenTputRatio{}),
 at different mean sizes (\cgenAlkiSize{} vs \cgenFandSize{} characters). The gap exceeds
-the $\approx$$1{,}150\times$ of the $20$\,s comparison for two namable reasons: the longer budget lets
-Fandango's rate decline, and here the mean sizes are closer. The sweep reports sensitivity to output length: across mean sizes from \cgenSweepLoSize{} to \cgenSweepHiSize{} characters
+the $\approx$$1{,}150\times$ of the $20$\,s comparison: Fandango's rate declines over the longer
+budget, and the mean input sizes are closer here. The sweep reports sensitivity to output length: across mean sizes from \cgenSweepLoSize{} to \cgenSweepHiSize{} characters
 \tool holds \cgenAlkiValidRate{} validity at \cgenSweepHiTput{}--\cgenSweepLoTput{} valid programs per second.
 
 \subsection{RQ2: Compiler Coverage Reach}
@@ -293,7 +287,7 @@ separately in \S\ref{sec:eval:char}.
 
 \begin{table}[t]
 \centering\small
-\caption{Non-tool GCC coverage over \covN{} C programs per arm (instrumented gcc~11.4, \texttt{-O3}, full source-path keys; \covSeeds-seed means, population s.d.). Both engine rows use the same saturation ($\mathrm{maxlen}{=}360$, $\mathrm{per\text{-}alt}{=}3000$); the refinement changes the grammar and language-specific theory, including the completion policy; all engine programs are gcc-accepted (modeled constraints by construction, \S\ref{sec:approach:attr}).}
+\caption{GCC~11.4 non-tool line coverage over 300 programs per arm. Engine results use four seeds; YARPGen uses three corpus slices.}
 \label{tab:c-coverage}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrl@{}}
 \toprule
@@ -321,10 +315,8 @@ generators (Alki and Fandango) that may sample different distributions, so it is
 within-generator ablation. On that \emph{fixed} grammar and template the shared engine ($137{,}851$ middle+back
 locations) and the syntax-only Fandango baseline ($139{,}710$) reach essentially the same coverage ($0.99\times$),
 and instrumenting saturation recorded no rejection among $47{,}434$--$47{,}657$ synthesis-rule calls per seed in
-these runs (other pool exclusions such as length limits and duplicate fragments aside). So on this grammar and
-these runs the attribute checks did not bind. This earlier comparison does not isolate the contribution
-of the checks to the refined generator's coverage. The checks still bind, and matter for
-validity: extending the grammar with $\pm(2^{31}{-}1)$ signed literals makes the C theory reject 32--34
+these runs (other pool exclusions such as length limits and duplicate fragments aside). Thus, the checks did not bind on this grammar in these runs. They can reject unsafe compositions:
+extending the grammar with $\pm(2^{31}{-}1)$ signed literals makes the C theory reject 32--34
 candidate compositions per seed whose inferred intervals may leave the signed range, and auditing this path
 surfaced a bug (a conditional expression summarized both branches as $[-30000,30000]$ even when one was wider),
 which we fixed to take the union of branch intervals.
@@ -333,15 +325,13 @@ The absolute counts are specific to gcc~11.4, against which the grammar and theo
 but the relative standing holds on a held-out \texttt{gcc}~\coHeldoutVer{} the grammar was never refined
 against: there the refined engine reaches \covHeldoutEngine{} non-tool lines (four seeds) to YARPGen's
 \covHeldoutYarp{} (three disjoint samples; \covHeldoutRatio{})---a separate instrumented build, not comparable
-to Table~\ref{tab:c-coverage}'s gcc~11.4 figures---so the engine's lead is not an artifact of the development
-target. Each arm attempts \covN{} programs per run; all engine programs in these runs compile, against
+to Table~\ref{tab:c-coverage}'s gcc~11.4 figures---which provides a second comparison on a version not used during refinement. Each arm attempts \covN{} programs per run; all engine programs in these runs compile, against
 $285$--$299$ of YARPGen's, so the comparison uses an equal \emph{attempted} budget rather than an
 equal number of accepted programs. The driver aggregates coverage across all attempts; failed compilations
-may contribute coverage before rejection, and their separate contribution was not measured. A lead on one held-out version does not rule out
-family-specific overfitting. Coverage reach is
-not itself a bug-finding result. Aggregate coverage results are retained with the artifact; the driver computes
-the per-location sets in memory and reports counts, so those sets are regenerated deterministically from the
-released driver, grammar, theory, and seeds rather than stored verbatim. Standard deviations are population
+may contribute coverage before rejection, a contribution we did not measure separately. A lead on one held-out version does not rule out
+family-specific overfitting, and coverage reach is not itself a bug-finding result. The driver computes
+the per-location sets in memory and reports counts, so the artifact regenerates them deterministically from the
+released driver, grammar, theory, and seeds rather than storing them verbatim. Standard deviations are population
 values throughout this subsection.
 
 \begin{bugfinding}
@@ -549,23 +539,17 @@ reuse off & prog/s & $\abReuseOff{}$ ($\abReuseRatio{}$) \\
 \end{tabular*}
 \end{table}
 
-\paragraph{What the ablation isolates.} We vary two axes: generation \emph{direction} (bottom-up vs
+\paragraph{Scope tracking.} We vary two axes: generation \emph{direction} (bottom-up vs
 top-down) and whether the generator \emph{tracks the environment} scope imposes (on/off). We measure raw
 validity against program length over the scriptsize-C grammar (tens of thousands of samples per cell, mean
 of \abValidSeeds{} seeds). All four cells run directly; the fourth, environment-aware top-down, is a
 controlled recursive-descent generator threading a \emph{symbol table}, valid by construction with no solver
 or backtracking. Both environment-tracking cells hold \abTdScoped{} validity at every length (the top-down
 one cross-checked against clang on \abTdScopedClang{} programs), while both untracked cells collapse from
-under half valid at $10$ characters to $\sim\!0$ beyond $60$. So on \emph{this} constraint it is tracking
-the environment, not the direction, that holds validity, as expected: scriptsize-C's scope is an
-\emph{inherited} constraint, threading context downward, exactly what a symbol table carries. The
-discipline's harder obligations are \emph{synthesized} (properties of the composed whole computed upward,
-for which a symbol table has no analogue), and there the bottom-up discipline adds two things: it discharges
-synthesized obligations by construction (next paragraph), and it stores each fragment's validity as a
-synthesized summary, so fragments \emph{reuse} across inputs.
+under half valid at $10$ characters to $\sim\!0$ beyond $60$. For this constraint, validity depends on tracking the environment rather than on generation
+direction. The following experiment examines value ranges, which are synthesized from the operands.
 
-\paragraph{Value ranges.} \emph{Value-range} (the
-summary keeping signed arithmetic overflow-free) is synthesized: whether $e_1\mathbin{op}e_2$ overflows is a
+\paragraph{Value ranges.} A value-range summary is synthesized: whether $e_1\mathbin{op}e_2$ overflows is a
 property of its operands' ranges, not the context. We test this on signed-\texttt{int} $\{+,-,*\}$
 arithmetic, where signed overflow is the only UB, by an independent oracle
 (\texttt{clang -fsanitize=undefined}; \abRangeN{} programs/cell, \abRangeSeeds{} seeds, depths
@@ -575,33 +559,25 @@ context only collapses as expressions deepen (\abRangeTdMid{} at depth~$4$, \abR
 depth~\abRangeDepth{}); restoring validity by bounded per-node regeneration costs
 \abRangeAttLo{}$\to$\abRangeAttHi{} attempts per program. A \emph{constructive} range-aware top-down policy,
 propagating a target range downward through range-restricted productions, is search-free and also stays
-valid (\abRangeCtorBU{}). We thus do \emph{not} claim direction is necessary in general: the claim is that
-for this synthesized obligation bottom-up discharges it by construction, whereas the top-down policies we
-measured either forfeit validity or add per-node search, and the one search-free alternative must
-hand-author range-restricted productions. (Liveness a top-down emitter can satisfy by routing each value to
-a sink; tar's checksum and CSV's arity are two more synthesized cases, \S\ref{sec:approach:effort}.)
+valid (\abRangeCtorBU{}). These results do not establish that bottom-up generation is necessary: the constructive top-down
+policy also preserves validity, using manually specified range-restricted productions.
 
-\paragraph{Validity on complex C.} The validity lever is the attribute discipline, shown on the shared
-engine by the two ablations above: removing the discipline drops scriptsize-C validity from $\abBuOn{}$ to
-$\abBuOffReal{}$ as programs grow, and the synthesized-range attribute keeps bottom-up $\abRangeBU{}$ UB-free
-at every depth where the search-free top-down policies forfeit validity or add per-node search. The same
+\paragraph{Validity on C.} The preceding ablations show the effects of tracking scope and value ranges.
+Without scope tracking, scriptsize-C validity falls from $\abBuOn{}$ to $\abBuOffReal{}$ as programs grow.
+The bottom-up range policy is $\abRangeBU{}$ UB-free at every tested depth; the constructive range-aware
+top-down policy is also search-free and valid. The same
 discipline carries to the larger C grammar of RQ2: the modeled constraints hold by construction, subject to the
 correctness of the rules, grammar, template, and modeled assumptions (\S\ref{sec:approach:attr}). Two empirical
 checks corroborate this without proving it: all $\rcN{}$ generated programs are accepted by the target
 \texttt{gcc} ($\rcValidGcc{}$), and a $\rcSanN{}$-program sanitizer sample is clean ($\rcSan{}$,
-\S\ref{sec:eval:char})---the sample does not establish that every program is UB-free. This matters for
-coverage because only valid programs reach the optimizer at all; a generator that emitted mostly invalid C
-would never exercise the passes RQ2 measures. An instrumented within-engine ablation makes the split precise
-for C: over $400$ programs at the coverage configuration the synthesized interval check fires \emph{zero}
-times, and disabling it leaves GCC acceptance ($100\%$) and the UBSan${+}$ASan-clean rate ($354/354$)
-byte-identical. So in the shipped C grammar UB-freedom and type-correctness are enforced \emph{structurally}
-(typed nonterminals, range-reduced operands, nonzero divisors, masked shifts, bounded indices), not by a
-binding attribute check; the synthesized interval attribute binds only on grammars without that structural
-reduction---the signed-range ablation above, and the $\pm(2^{31}{-}1)$ probe of \S\ref{sec:eval:gen:cov}. The
-attribute \emph{mechanism's} measured value is thus on the non-local constraints that do bind (declare-before-use
-and arity), while C's local UB-freedom is largely structural.
+\S\ref{sec:eval:char})---the sample does not establish that every program is UB-free. An instrumented within-engine ablation examines the interval check in C: over $400$ programs at the coverage configuration the synthesized interval check fires \emph{zero}
+times. With the check disabled, the generated programs are byte-identical, GCC acceptance remains $100\%$,
+and all $354$ runnable sanitizer checks pass. The C grammar and template use typed nonterminals,
+range-reduced operands, nonzero divisors, masked shifts, and bounded indices; the measured interval check
+is redundant in this configuration. It does bind in the signed-range ablation and the
+$\pm(2^{31}{-}1)$ probe of \S\ref{sec:eval:gen:cov}.
 
-\paragraph{Throughput, and what reuse contributes.} We report throughput as an observed comparison
+\paragraph{Fragment reuse and throughput.} We report throughput as an observed comparison
 between implementations, not a claim that the bottom-up direction is fast \emph{per se}: the
 environment-aware top-down generator is itself fast ($\abTdScopedTput{}$ valid programs/s), and naive
 top-down is slow in \emph{valid} programs mainly because most of its output is invalid ($\abTdReal{}$
@@ -614,7 +590,7 @@ throughput, not the full RQ1 margin, which also reflects the baselines' per-inpu
 
 In a separate representation experiment, extension with structural sharing reduced the resident pool from $178$ to $8$ MB at $10^6$ inputs; the measured scriptsize-C generator uses materialized strings. Interleaving declarations and statements increased $k$-path coverage from $25.4\%$ to $34.8\%$ in the measured setup.
 
-\subsection{RQ4: When the Consumer Is Cheap---A Fast-Consumer Case}
+\subsection{RQ4: SQL Generation for SQLite}
 \label{sec:eval:keystone}
 
 On SQLite, the SQL theory increases validity and coverage per query relative to the same
@@ -630,31 +606,23 @@ across nested subquery scopes; a \texttt{UNION}/\texttt{INTERSECT}/\texttt{EXCEP
 unless its arms have equal arity---a \emph{synthesized} property of the composed query. A query is
 valid by construction when every column reference resolves. The baseline uses the \emph{same}
 grammar and fragments with the attribute check off (its \texttt{FROM} is chosen independently of the
-columns referenced), isolating the checks exactly as RQ2 does. The consumer is a
+columns referenced), providing a within-generator comparison of the checks. The consumer is a
 \texttt{gcov}-instrumented \texttt{sqlite3}; the oracle is whether SQLite accepts a query, and
 coverage is executed lines of \texttt{sqlite3.c}.
 
-\paragraph{Results.} Valid-by-construction generation is \sqlValidAlki{} accepted against the
-\sqlValidBase{} of the \emph{same} grammar with the attribute check off---a self-ablation, as in RQ2,
-not an external SQL tool (Table~\ref{tab:keystone}). Validity is what reaches depth: a valid query
-exercises the planner, optimizer, and bytecode generator (\sqlDepthValid{} lines of
-\texttt{sqlite3.c}), while a query with an unresolved column dies in name resolution
-(\sqlDepthInvalid{}). Because the consumer is cheap---the corpus runs in milliseconds---\tool's
-\sqlGenQps{}~queries/s generation is usable end to end, so at a fixed query budget validity buys more
-coverage: above the schema-only floor (\sqlFloor{} lines), over three seeds \tool\ covers \sqlEffHundred{}
-the baseline's lines at $100$ queries ($5{,}171{\pm}64$ vs $3{,}151{\pm}629$---also far steadier, since
-which random queries resolve varies run to run) and reaches $95\%$ of the attainable plateau in about
-\sqlQAlki{} queries, more than an order of magnitude fewer than the baseline, which is still short of that
-mark at $6{,}000$. Both arms saturate near the grammar's reachable surface (\sqlPlateau{} lines above
-floor), so at large budgets the gain is validity and query-efficiency rather than a higher ceiling.
+\paragraph{Results.} SQLite accepts \sqlValidAlki{} of the generated queries with checks enabled,
+compared with \sqlValidBase{} with checks disabled (Table~\ref{tab:keystone}). Valid queries reach
+the planner, optimizer, and bytecode generator, executing \sqlDepthValid{} lines of \texttt{sqlite3.c};
+queries with unresolved columns terminate during name resolution, executing \sqlDepthInvalid{} lines.
+Above the schema-only floor of \sqlFloor{} lines, the checked generator covers \sqlEffHundred{} the
+baseline's lines at $100$ queries: $5{,}171{\pm}64$ versus $3{,}151{\pm}629$ over three seeds. It
+reaches $95\%$ of the observed plateau in about \sqlQAlki{} queries; the baseline remains below that
+mark at $6{,}000$. Both arms approach the same plateau of \sqlPlateau{} lines above the floor.
 
-This is one new domain, not a generalization claim: it shows the engine
-\emph{extends} to a third, structurally different input language through one attribute theory, and
-that valid-by-construction generation pays off where the consumer is cheap. SQL's column scope is
+SQL's column scope is
 \emph{inherited}, so a top-down generator threading the schema could also be valid by construction
 here; the case does not show the bottom-up \emph{direction} is necessary, the same distinction
-\S\ref{sec:eval:abl} draws for value ranges. The baseline is \tool's own self-ablation, which
-isolates the attribute checks but is not a comparison against a dedicated SQL generator.
+\S\ref{sec:eval:abl} draws for value ranges. The baseline is a self-ablation, not a dedicated SQL generator.
 
 \begin{table}[t]
 \centering

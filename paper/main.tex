@@ -97,8 +97,8 @@ Across five formats, \tool produces 98--100\% valid inputs and exceeds Fandango'
 on four. On scriptsize-C, a same-host, size-matched comparison finds orders of magnitude higher
 valid-output throughput. The shared engine also supports C and SQL through new attribute
 theories. Refining the C grammar, attribute theory, and completion policy through coverage feedback on the
-unchanged engine raises GCC coverage from \covEngineBase{} to \covEngineRefined{} lines---from below YARPGen to
-above it, so the gain comes from the refinement rather than the engine. On SQLite, validity rises from 13.8\% to 100\%, and the generator
+unchanged engine raises GCC coverage from \covEngineBase{} to \covEngineRefined{} lines, exceeding
+YARPGen in the measured configuration. On SQLite, validity rises from 13.8\% to 100\%, and the generator
 reaches 95\% of the coverage plateau in about 200 queries, more than an order of magnitude fewer than
 the unchecked baseline. These experiments illustrate how the value of enforcing constraints depends on
 the grammar and the cost of consuming inputs.
@@ -117,7 +117,7 @@ the grammar and the cost of consuming inputs.
 \input{conclusion}
 
 \section*{Data Availability}
-The source, experiment scripts, and available result summaries accompany this draft. The shared-engine validation driver and a fresh run are included; some historical compiler-coverage results lack complete revision and run provenance. A public anonymous artifact and a full claim-to-data manifest remain to be prepared.
+Source, experiment scripts, and result summaries accompany this draft, including the shared-engine validation driver and a fresh run; some historical compiler-coverage results lack complete revision and run provenance. A public anonymous artifact and a full claim-to-data manifest remain to be prepared.
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{refs}

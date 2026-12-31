@@ -18,9 +18,8 @@ our ablation includes a search-free, range-aware top-down policy. \tool combines
 composition engine with a reusable fragment store. Each language still needs a theory and a
 completion policy (\S\ref{sec:eval:realc}).
 
-Expressing semantics as attributes is
-Knuth's~\cite{knuth-attr}, and attribute grammars have long driven compiler test
-generation~\cite{duncan-ag,burgess-ag}, working top-down to guide or prune derivations. \tool differs
+Knuth introduced attribute grammars~\cite{knuth-attr}; subsequent compiler test generators used
+them to guide or prune top-down derivations~\cite{duncan-ag,burgess-ag}. \tool differs
 by computing synthesized attributes bottom-up and storing them with fragments in a
 nonterminal-indexed pool. This makes the summaries available when fragments are reused. The ``attribute-guided'' compiler
 fuzzers~\cite{atlas-attrguided} instead insert C \texttt{\_\_attribute\_\_}s and compile options into

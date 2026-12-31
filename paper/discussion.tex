@@ -57,14 +57,12 @@ handled by the grammar. Other constraints are awkward to summarize: tar's checks
 procedural emitter larger than the shared engine. Each new theory also requires rules and a completion
 policy that must be written and validated (\S\ref{sec:approach:provenance}).
 
-The coverage experiments illustrate two considerations. First, checks improve coverage only when
-they change the generated inputs: on the controlled C grammar no candidate was rejected during
-saturation and coverage was similar with and without the checks in those runs, a result limited to that grammar and those runs (\S\ref{sec:eval:gen:cov}). On SQL, unchecked queries were often
-invalid and the checked generator covered more code per query. Second, consumer cost affects how
-many inputs can be tried in a given time: SQLite's unchecked baseline approached the same coverage
-plateau only at a larger query budget. These are comparisons of different grammars and consumers,
-not an isolated experiment on consumer cost. Likewise, faster generation helps end-to-end
-throughput only when generation is a bottleneck.
+On the controlled C grammar, saturation rejected no candidates and coverage was similar with and
+without the checks in those runs (\S\ref{sec:eval:gen:cov}). On SQL, unchecked queries were often
+invalid and the checked generator covered more code per query. The SQLite baseline approached the
+same plateau at a larger query budget. These experiments use different grammars and consumers; they
+do not isolate the effect of consumer cost. Faster generation improves end-to-end throughput when
+generation is a bottleneck.
 
 
 

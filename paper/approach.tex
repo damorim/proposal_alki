@@ -4,18 +4,12 @@
 \section{Approach}
 \label{sec:approach}
 
-\tool generates inputs \emph{bottom-up}, combining grammar fragments into larger ones.
-Each fragment records its outstanding obligations as \emph{synthesized attributes}; a
-complete input is emitted only when those obligations are discharged, as in the
-scriptsize-C example (\S\ref{sec:example}). The purpose of the discipline is to make
-\emph{non-local} semantic constraints (scope, type-correctness, freedom from undefined
-behavior) hold \emph{by construction} as fragments combine, so that \tool needs neither ISLa's
-constraint solver nor Fandango's evolutionary search nor a seed corpus. A synthesis rule checks whether a proposed composition is admissible and computes its summary.
-The checks take constant time for the fixed-size bitmask and integer-interval representations we use;
-an inadmissible composition is discarded, never solved or repaired. A retained fragment may still
-carry obligations that a later composition must discharge. Because the same attribute is \emph{stored with} the fragment, it also
-makes the fragment reusable across inputs, the one engine serving every format
-(\S\ref{sec:approach:effort}).
+\tool generates inputs bottom-up by combining grammar fragments. Each fragment carries
+synthesized attributes that record its outstanding obligations. Synthesis rules check proposed
+compositions and compute their summaries; inadmissible compositions are discarded. A retained
+fragment may carry obligations that a later composition must discharge. The checks take constant
+time for the fixed-size bitmasks and integer intervals used here. Storing attributes with fragments
+allows the engine to reuse them across inputs (\S\ref{sec:approach:effort}).
 
 We first define the attribute rules, then describe component storage and the generation procedure.
 The measured scriptsize-C generator stores materialized strings; a separate DAG experiment evaluates
@@ -97,7 +91,7 @@ is the scope reasoning of Fig.~\ref{fig:ssc}; for the C fragment it is a value-r
 argument that checks whether selected arithmetic result intervals remain within their types (\S\ref{sec:eval:realc}). The C implementation also requires a separate argument for its completion policy and environment; we do not present a full proof here. At the
 \emph{empirical} level we corroborate the theory on its measurable oracle over a large sample with a
 Wilson confidence interval: compiler acceptance for scope and types, \emph{two} independent front ends
-(\texttt{gcc} and \texttt{clang}) plus UBSan and ASan for value ranges, and checksum comparisons on tested executions. A modeling gap may go undetected if the sample or oracle does not exercise it. The two are complementary: a complete construction proof would establish its modeled property for all outputs, while empirical checks can expose some modeling and implementation errors but cannot rule them out. Neither reaches beyond the modeled constraint: a
+(\texttt{gcc} and \texttt{clang}) plus UBSan and ASan for value ranges, and checksum comparisons on tested executions. A modeling gap may go undetected if the sample or oracle does not exercise it. The two are complementary: a construction proof establishes the modeled property for all outputs, while empirical checks can expose modeling and implementation errors but not rule them out. Neither reaches beyond the modeled constraint: a
 theory sound for scope says nothing about types, and compiler acceptance does not establish well-defined
 execution.
 
@@ -114,10 +108,8 @@ is given, so a missing or incorrect rule is not corrected automatically.
 \subsection{A deeper instantiation: types, value ranges, and observable state}
 \label{sec:approach:realc}
 
-The same mechanism specializes to whatever obligation a format's validity demands; what changes per format
-is the attribute a fragment carries and the policy that discharges it, not the engine. Its most demanding
-case is C, where the attribute grows from a name set to a type and, for well-defined execution, to a
-value range. The C grammar and theory are developed through a coverage-feedback loop
+Each format supplies the attributes and completion policy needed for its constraints. For C, these
+include types and value ranges. The C grammar and theory are developed through a coverage-feedback loop
 (\S\ref{sec:approach:provenance}): the engine and its fragment store are unchanged, while the grammar, synthesis rules, and completion
 policy are revised as coverage feedback identifies missing constructs (\S\ref{sec:eval:gen:cov}).
 
@@ -142,8 +134,8 @@ a composition whose result interval would leave $R_{\texttt{int}}$:
 \end{align*}
 with literals as singleton intervals and variables assigned their declared ranges. In the shipped C grammar
 this interval rule never binds---the structural reduction keeps every composition admissible---so it is
-redundant there: an instrumented ablation records \emph{zero} rejections and byte-identical, UB-free output with
-the rule disabled (\S\ref{sec:eval:abl}). The rule binds, and supplies the guarantee, only on grammars that
+redundant in the measured runs: an instrumented ablation records \emph{zero} rejections and byte-identical
+output with the rule disabled (\S\ref{sec:eval:abl}). The rule binds, and supplies the guarantee, only on grammars that
 admit out-of-range values: adding $\pm(2^{31}{-}1)$ literals makes it reject $32$--$34$ compositions per seed
 (\S\ref{sec:eval:gen:cov}), and it is the mechanism the signed-range ablation exercises (\S\ref{sec:eval:abl}).
 Neither the structural reduction nor the interval rule by itself proves that every operation in a completed
@@ -152,7 +144,7 @@ sources (\emph{division by zero}, \emph{out-of-range shift}, and \emph{out-of-bo
 made safe \emph{in the fragment's own construction}, on unsigned operands whose arithmetic is defined: a
 divisor is forced nonzero (\texttt{$e$ / (($d$)\,|\,1u)}), a shift amount is masked to the width
 (\texttt{$e$ << ($k$\,\&\,31u)}), and an index is reduced modulo the array length
-(\texttt{arr[(unsigned)($e$) \% $n$]}). The theory also uses unsigned operations and range-reduced long operands. Some floating-point expressions use bounded operands before conversion to integer; other patterns copy floating-point bytes into an unsigned value. These choices rely on the implementation and target assumptions, including integer widths and GCC vector extensions. These rules target the listed UB sources; a complete guarantee also depends on the environment and other constructs. The completion policy routes selected generated state to a final checksum. This is intended to retain useful computation, but it does not prove that every generated value influences the checksum, that the sink is reached, or that computation survives optimization. In the shared engine's C characterization sample of
+(\texttt{arr[(unsigned)($e$) \% $n$]}). The theory also uses unsigned operations and range-reduced long operands; some floating-point expressions use bounded operands before conversion to integer, and others copy floating-point bytes into an unsigned value. These rules target the listed UB sources and rely on target assumptions (integer widths, GCC vector extensions); a complete guarantee also depends on the environment and other constructs. The completion policy routes selected generated state to a final checksum to retain useful computation, but does not prove that every generated value influences the checksum, that the sink is reached, or that computation survives optimization. In the shared engine's C characterization sample of
 $\rcN{}$ programs, no counterexample appears in $\rcSanN{}$ Clang UBSan+ASan runtime checks (sanitizer-clean rate $\rcSan{}$,
 Wilson CI $\rcSanCI{}$; \S\ref{sec:eval:char}).
 
@@ -207,15 +199,13 @@ synthesis rule as a parameter (Alg.~\ref{alg:alki}). Table~\ref{tab:effort} show
 when the constraint is context-free or a compositional summary and grows when it is neither: CSV and
 scriptsize-C add a short synthesized-attribute rule, reStructuredText a six-line composer over a larger
 grammar, while tar's $512$-byte header, size field, and checksum (not handled by our attribute rules) need
-a $\approx\!166$-line procedural emitter, more than the shared engine itself; the approach gives no leverage
-over such global, byte-level invariants.
+a $\approx\!166$-line procedural emitter, larger than the shared engine itself. This constraint is
+not handled by synthesized attributes.
 
-Attributes earn their keep on \emph{non-local} validity, where a constraint couples parts far apart:
-declare-before-use in scriptsize-C, equal arity across CSV records, the type environment and value ranges of
-C. The other three formats have \emph{structural} validity the engine discharges by construction (XML's
-tag balance via its emitter, reStructuredText's element form via grammar structure, tar's header via a
-procedural emitter), needing no synthesized summary; they sit in the benchmark for the RQ1 comparison and
-show the engine is not attribute-only.
+Attributes can represent non-local constraints, including declaration order in scriptsize-C and equal
+arity across CSV records. The other three formats use structural or procedural construction: XML tag
+balance is handled by its emitter, reStructuredText element form by its grammar, and tar headers by a
+procedural emitter. These formats are included in RQ1 and do not require synthesized summaries.
 
 \begin{table}[t]
   \centering\small
